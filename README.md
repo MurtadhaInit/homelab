@@ -450,7 +450,7 @@ More services to come.
 ## Roadmap
 
 - [X] **Flux Operator**: migrate from vanilla Flux (see `plans/flux-operator-migration.md`)
-- [X] **Complete the observability stack**: ⚡ VictoriaLogs + Prometheus + AlertManager (+ Flux and other alerts) + Perses (and its MCP) + start collecting metrics from various sources and building dashboards and custom alerts
+- [ ] **Complete the observability stack**: ⚡ VictoriaLogs + Prometheus + AlertManager (+ Flux and other alerts) + Perses (and its MCP) + start collecting metrics from various sources and building dashboards and custom alerts
 - [ ] **Reverse proxy consolidation**: route everything through the k8s Gateway API; keep Caddy disabled but available as a fallback
 - [ ] **Single domain**: drop `*.k8s.murtadha.dev` and route all traffic via `home.murtadha.dev`
 - [ ] **DNS**: evaluate Technitium as a potential AdGuard Home replacement
