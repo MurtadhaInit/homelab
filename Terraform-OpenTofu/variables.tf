@@ -129,7 +129,7 @@ variable "talos_config_contract" {
 variable "k8s_version" {
   type        = string
   description = "The version of Kubernetes to use in generated machine configuration"
-  default     = "v1.35.2"
+  default     = "v1.36.7"
 }
 
 variable "flux_bootstrap_revision" {
