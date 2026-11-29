@@ -39,6 +39,9 @@ spec:
       # count against the disk, and quietly starve it until new replicas can't schedule.
       # Longhorn only reports them (Settings -> Advanced -> Orphan Resources) unless told to clean up.
       orphanResourceAutoDeletion: replica-data;instance
+      # Without it, volumes keep running the engine they were created with after a Longhorn
+      # upgrade, until it falls out of the supported range. Attached volumes upgrade live.
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
       # Requests track typical (1-day average) usage so the scheduler accounts for these
       # pods. Instance-manager memory has no knob: it scales with the volumes it serves.
       systemManagedCSIComponentsResourceLimits: >-
