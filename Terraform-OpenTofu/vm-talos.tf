@@ -30,11 +30,13 @@ resource "talos_image_factory_schematic" "this" {
 }
 
 data "talos_image_factory_urls" "this" {
-  talos_version     = var.talos_version
-  schematic_id      = talos_image_factory_schematic.this.id
-  architecture      = "amd64"
-  platform          = "nocloud"
-  disk_image_format = "raw" # Proxmox can't decompress (e.g., .xz) on download
+  talos_version = var.talos_version
+  schematic_id  = talos_image_factory_schematic.this.id
+  architecture  = "amd64"
+  platform      = "nocloud"
+  # Holds only the allocated blocks (~0.3 GB vs 4.4 GB raw).
+  # Proxmox converts it to the VM disk's own format on import.
+  disk_image_format = "qcow2"
 }
 
 # Standalone (un-clustered) Proxmox nodes, so the same image has to be downloaded
@@ -43,13 +45,13 @@ resource "proxmox_download_file" "talos_image" {
   for_each = local.talos_hosts
 
   provider     = proxmox.node[each.key]
-  content_type = "iso"
+  content_type = "import"
   datastore_id = var.pve_hosts[each.key].storage.files
   node_name    = each.key
 
   url       = data.talos_image_factory_urls.this.urls.disk_image
   overwrite = false
-  file_name = "talos-nocloud-amd64.img" # Saved as .img for Proxmox/provider compatibility
+  file_name = "talos-nocloud-amd64.qcow2"
 }
 
 output "talos_upgrade_image" {
@@ -179,7 +181,7 @@ resource "proxmox_virtual_environment_vm" "talos" {
     ssd          = true
     discard      = "on"
     cache        = "writethrough"
-    file_id      = proxmox_download_file.talos_image[each.value.host].id
+    import_from  = proxmox_download_file.talos_image[each.value.host].id
   }
 
   # Dedicated Longhorn storage disk (workers only)
@@ -216,10 +218,12 @@ resource "proxmox_virtual_environment_vm" "talos" {
   }
 
   lifecycle {
-    # The file_id is only used at VM creation time (source image to clone).
-    # After boot, the disk is independent and Talos upgrades itself via
-    # `talosctl upgrade`, not by re-cloning. Ignore changes so that a new
-    # schematic (e.g. added extensions) doesn't destroy running nodes.
-    ignore_changes = [disk[0].file_id]
+    # The source image is only used at VM creation time. After boot, the disk is
+    # independent and Talos upgrades itself via `talosctl upgrade`, not by re-importing.
+    # Ignore changes so that a new schematic (e.g. added extensions) doesn't destroy
+    # running nodes.
+    # NOTE: file_id is the older way to import the image, still set in the current state of
+    # VMs created with it: dropping it from here replaces them. Drop on a fresh installation.
+    ignore_changes = [disk[0].file_id, disk[0].import_from]
   }
 }
