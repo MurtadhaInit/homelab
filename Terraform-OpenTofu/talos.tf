@@ -20,25 +20,14 @@
 # All PKI material for the cluster: etcd CA, Kubernetes CA, machine certs,
 # bootstrap tokens, and encryption keys. Created once and stored in state.
 resource "talos_machine_secrets" "this" {
-  talos_version = var.talos_config_contract
+  # The contract the secrets were generated with, fixed for the cluster's lifetime:
+  # changing it regenerates every secret in place (new CAs, etcd certs, encryption keys).
+  talos_version = "v1.12.6" # Only bump on a fresh installation
 }
 
 # === 2. Machine configurations ===
 # The base config for each role. Think of this as the "template" —
 # further per-node customizations can be applied as patches in step 3.
-
-locals {
-  # Patches shared by both roles
-  talos_common_patches = [
-    # Periodic fstrim hands freed blocks back to the Proxmox storage (the VM disks have discard on).
-    # Weekly, as newer config contracts generate by default.
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "FilesystemTrimConfig"
-      interval   = "168h"
-    })
-  ]
-}
 
 data "talos_machine_configuration" "controlplane" {
   talos_version      = var.talos_config_contract
@@ -48,29 +37,37 @@ data "talos_machine_configuration" "controlplane" {
   machine_type       = "controlplane"
   machine_secrets    = talos_machine_secrets.this.machine_secrets
 
-  config_patches = concat(local.talos_common_patches, [
+  config_patches = [
+    # Disable the default Flannel CNI and kube-proxy — Cilium replaces both.
+    # Cilium is installed separately via Helm after bootstrap (step 6).
     yamlencode({
-      cluster = {
-        # Disable the default Flannel CNI and kube-proxy — Cilium replaces both.
-        # Cilium is installed separately via Helm after bootstrap (step 6).
-        network = {
-          cni = { name = "none" }
-        }
-        proxy = { disabled = true }
+      apiVersion = "v1alpha1"
+      kind       = "KubeFlannelCNIConfig"
+      "$patch"   = "delete"
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeProxyConfig"
+      enabled    = false
+    }),
 
-        # By default Talos binds these components to 127.0.0.1, which is
-        # secure but blocks Prometheus from scraping their /metrics endpoints
-        # (kube-prometheus-stack creates a Service whose Endpoints point at
-        # the node IPs). Bind to all interfaces so the secure metrics ports
-        # (10257 / 10259) are reachable from in-cluster Prometheus.
-        controllerManager = {
-          extraArgs = { bind-address = "0.0.0.0" }
-        }
-        scheduler = {
-          extraArgs = { bind-address = "0.0.0.0" }
-        }
-      }
+    # By default Talos binds these components to 127.0.0.1, which is
+    # secure but blocks Prometheus from scraping their /metrics endpoints
+    # (kube-prometheus-stack creates a Service whose Endpoints point at
+    # the node IPs). Bind to all interfaces so the secure metrics ports
+    # (10257 / 10259) are reachable from in-cluster Prometheus.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeControllerManagerConfig"
+      extraArgs  = { bind-address = "0.0.0.0" }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeSchedulerConfig"
+      extraArgs  = { bind-address = "0.0.0.0" }
+    }),
 
+    yamlencode({
       # Virtual IP shared across control plane nodes for HA.
       # One CP node holds this IP; if it goes down, another takes over.
       machine = {
@@ -84,7 +81,7 @@ data "talos_machine_configuration" "controlplane" {
         }
       }
     })
-  ])
+  ]
 }
 
 data "talos_machine_configuration" "worker" {
@@ -95,24 +92,7 @@ data "talos_machine_configuration" "worker" {
   machine_type       = "worker"
   machine_secrets    = talos_machine_secrets.this.machine_secrets
 
-  config_patches = concat(local.talos_common_patches, [
-    # Longhorn requires the kubelet to bind-mount its data directory.
-    # UserVolumeConfig auto-mounts to /var/mnt/<name>, and this propagates
-    # it into the kubelet's mount namespace.
-    yamlencode({
-      machine = {
-        kubelet = {
-          extraMounts = [
-            {
-              destination = "/var/mnt/longhorn"
-              type        = "bind"
-              source      = "/var/mnt/longhorn"
-              options     = ["bind", "rshared", "rw"]
-            }
-          ]
-        }
-      }
-    }),
+  config_patches = [
     # Provision the dedicated Longhorn disk as a user volume.
     # Talos auto-formats, partitions, and mounts it at /var/mnt/longhorn.
     yamlencode({
@@ -127,7 +107,7 @@ data "talos_machine_configuration" "worker" {
         grow    = true
       }
     })
-  ])
+  ]
 }
 
 # === 3. Apply configs to each node ===
@@ -234,7 +214,7 @@ resource "helm_release" "cilium" {
   values = [yamlencode({
     # Ensures that the configMap for Cilium will not change critical values that could cause
     # disruption at the version the cluster was installed with (like the Talos config contract).
-    # Don't bump on upgrades.
+    # Don't bump on upgrades; not required on a fresh installation.
     upgradeCompatibility = "1.19"
 
     ipam = { mode = "kubernetes" }

@@ -118,13 +118,12 @@ variable "talos_version" {
   default     = "v1.14.7"
 }
 
-# Pinned to the version the cluster was created with. Bumping it regenerates the machine
-# config with that release's defaults, so it's a deliberate config migration of its own,
-# never part of an OS upgrade.
+# Bumping it regenerates the machine config with that release's defaults, so it's a
+# deliberate config migration of its own, never part of an OS upgrade.
 variable "talos_config_contract" {
   type        = string
-  description = "The Talos version contract for generated machine secrets and configuration"
-  default     = "v1.12.6"
+  description = "The Talos version contract for the generated machine configuration"
+  default     = "v1.14.7"
 }
 
 variable "k8s_version" {
