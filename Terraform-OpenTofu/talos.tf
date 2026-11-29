@@ -20,9 +20,12 @@
 # All PKI material for the cluster: etcd CA, Kubernetes CA, machine certs,
 # bootstrap tokens, and encryption keys. Created once and stored in state.
 resource "talos_machine_secrets" "this" {
-  # The contract the secrets were generated with, fixed for the cluster's lifetime:
-  # changing it regenerates every secret in place (new CAs, etcd certs, encryption keys).
-  talos_version = "v1.12.6" # Only bump on a fresh installation
+  talos_version = var.talos_config_contract
+  lifecycle {
+    # Changing it regenerates every secret in place, so it stays at the contract the
+    # cluster was created with.
+    ignore_changes = [talos_version]
+  }
 }
 
 # === 2. Machine configurations ===
