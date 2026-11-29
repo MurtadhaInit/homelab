@@ -31,7 +31,6 @@ while also showcasing various explorations into self-hosting technologies and ap
     - [Agentic GitOps \& observability](#agentic-gitops--observability)
   - [Services](#services)
   - [Roadmap](#roadmap)
-  - [Acknowledgements](#acknowledgements)
   - [License](#license)
 
 ## Overview
@@ -451,7 +450,7 @@ More services to come.
 ## Roadmap
 
 - [X] **Flux Operator**: migrate from vanilla Flux (see `plans/flux-operator-migration.md`)
-- [ ] **Logging stack**: deploy Loki and Alloy to complete the LGTM observability rollout
+- [X] **Complete the observability stack**: ⚡ VictoriaLogs + Prometheus + AlertManager (+ Flux and other alerts) + Perses (and its MCP) + start collecting metrics from various sources and building dashboards and custom alerts
 - [ ] **Reverse proxy consolidation**: route everything through the k8s Gateway API; keep Caddy disabled but available as a fallback
 - [ ] **Single domain**: drop `*.k8s.murtadha.dev` and route all traffic via `home.murtadha.dev`
 - [ ] **DNS**: evaluate Technitium as a potential AdGuard Home replacement
@@ -463,12 +462,9 @@ More services to come.
 - [X] **Integrate Tailscale** for remote access (subnet router on the NixOS LXC, AdGuard as the tailnet nameserver)
 - [X] **Replace Portainer with Arcane** for improved Docker environment management
 - [ ] **More services** to self-host
-- [ ] **Adopt Renovate** to update images
+- [ ] **Adopt Renovate** ⚡ to open update PRs for images and all sorts of dependencies + add an AI PR review tool
+- [ ] **Storage**: ⚡ fix the diagram, build a clear mental model, adopt a clear choice for new nodes / fresh installations, and rewrite the storage section here including the adoption of some cloud backup option.
 - [ ] **Adopt Kyverno** to refuse to run an image not carrying valid provenance attestation from my pipeline (for the e-store deployment)
-
-## Acknowledgements
-
-_To be added._
 
 ## License
 
