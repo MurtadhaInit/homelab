@@ -24,16 +24,4 @@
 - Verify option names before writing them: e.g. for Helm chart values, NixOS options, Terraform
   variables, Ansible module args, always check the schema or docs rather than guessing a
   plausible key.
-
-## Debugging
-
-- Separate **observed** (what a command literally printed), **inferred** (what that narrows
-  it to), and **hypothesis** (a candidate cause, paired with the test that settles it).
-  Structure the write-up so the reader can tell which is which without rereading.
-- If a hypothesis is testable in under a minute — one command, a file existence check, a
-  log grep — *run the test instead of declaring the cause.*
-- Do the actual investigative work: read the config, check upstream issues, walk the
-  dependency chain. Restating an error message with a generic "try upgrading" is not a
-  diagnosis.
-- Fix the constraint, don't route around it. Lead with the root-cause fix and present
-  the workaround as the fallback.
+- When making changes check the appropriate docs and update accordingly if relevant.
