@@ -28,7 +28,7 @@ while also showcasing various explorations into self-hosting technologies and ap
     - [Networking](#networking)
     - [Storage](#storage)
     - [Observability](#observability)
-    - [Agentic GitOps \& observability](#agentic-gitops--observability)
+    - [Agentic GitOps, observability, and troubleshooting](#agentic-gitops-observability-and-troubleshooting)
   - [Services](#services)
   - [Roadmap](#roadmap)
   - [License](#license)
@@ -55,6 +55,8 @@ step-by-step numbered sequence for getting the infrastructure up and running. E.
 
 Common utility commands for deployment (which are likely to be triggered more frequently)
 are grouped together per the respective platform (e.g., Kubernetes vs. Nix).
+
+Updates for tools, dependencies, and services are largely handled by Renovate and more nuanced or complex upgrades (like those of the k8s cluster) are documented in the [upgrade guide](./docs/upgrade.md).
 
 ## Design and Implementation
 
@@ -403,7 +405,7 @@ playbook and hence it's being scraped along with other k8s nodes (VMs) and compo
 I installed Uptime Kuma through hand-written manifests, translating the Docker
 Compose example they have in the docs into k8s resources.
 
-### Agentic GitOps & observability
+### Agentic GitOps, observability, and troubleshooting
 
 The [Flux Operator MCP Server](https://fluxoperator.dev/docs/mcp/prompting/)
 is configured in this repo (`.mcp.json`) and automatically installed as a CLI
