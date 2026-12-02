@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:best-practices",
+    "schedule:weekly"
+  ],
+  "nix": {
+    "enabled": true
+  },
+  "ansible": {
+    "managerFilePatterns": [
+      "/ansible/.+\\.ya?ml$/"
+    ]
+  },
+  "flux": {
+    "managerFilePatterns": [
+      "/k8s/.+\\.yaml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/k8s/.+\\.yaml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Majors wait for approval on the Dependency Dashboard",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Must match the running cluster, so they're bumped as part of cluster upgrades (docs/upgrade.md)",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchDepNames": [
+        "kubectl",
+        "talosctl"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "e-store-backend app image: follow semver release tags only, ignore main/latest/timestamp tags",
+      "matchPackageNames": [
+        "ghcr.io/murtadhainit/e-store-backend"
+      ],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
+    }
+  ]
+}
