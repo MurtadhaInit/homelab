@@ -42,6 +42,13 @@
       "enabled": false
     },
     {
+      "description": "The cap follows the collections' requires_ansible (docs/upgrade.md): widen lifts it without dropping the floor",
+      "matchPackageNames": [
+        "ansible-core"
+      ],
+      "rangeStrategy": "widen"
+    },
+    {
       "description": "e-store-backend app image: follow semver release tags only, ignore main/latest/timestamp tags",
       "matchPackageNames": [
         "ghcr.io/murtadhainit/e-store-backend"
