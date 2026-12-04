@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wait-for-mysql
-          image: busybox:1.37
+          image: busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
           command:
             - sh
             - -c
@@ -46,7 +46,7 @@ spec:
               memory: 32Mi
       containers:
         - name: e-store-backend
-          image: ghcr.io/murtadhainit/e-store-backend:0.1.0
+          image: ghcr.io/murtadhainit/e-store-backend:0.1.0@sha256:675a0829bf42a8b0d5ce95189278a1b29522cf31e6f16a5a979b8eb9140bb815
           ports:
             - name: http
               containerPort: 4210

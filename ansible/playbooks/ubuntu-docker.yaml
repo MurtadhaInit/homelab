@@ -111,7 +111,7 @@
       become: true
       community.docker.docker_container:
         name: arcane
-        image: ghcr.io/getarcaneapp/manager:v2.17.3
+        image: ghcr.io/getarcaneapp/manager:v2.17.3@sha256:2e0dc9f5ef03599181a49baf6470055d82e24d9cb15bbc62498ea642c0f882a7
         restart_policy: always
         # Host cgroup namespace lets Arcane reliably detect its own container ID (for self-upgrades)
         cgroupns_mode: host
@@ -168,7 +168,7 @@
       become: true
       community.docker.docker_container:
         name: dozzle
-        image: amir20/dozzle:v11.4.2
+        image: amir20/dozzle:v11.4.2@sha256:08cd5230e21e364241f3dcf26191f293166f7835654eb7e41168b9c685f0947b
         restart_policy: always
         published_ports:
           - "{{ ansible_host }}:8080:8080"

@@ -23,6 +23,7 @@ spec:
     operation: copy
   ref:
     tag: "28.0.1"
+    digest: sha256:8e4de9813563f5bd7c0b17e413e5cd57bee9c94c5dec3f0c607ff72622172e1e
 ---
 # CRDs for the Prometheus Operator are installed via this dedicated chart so
 # that CRD upgrades go through Helm's normal upgrade path. The bundled CRDs
