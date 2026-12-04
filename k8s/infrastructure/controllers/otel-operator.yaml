@@ -8,14 +8,18 @@ metadata:
     pod-security.kubernetes.io/warn: restricted
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
+kind: OCIRepository
 metadata:
-  name: open-telemetry
+  name: opentelemetry-operator
   namespace: otel
 spec:
   interval: 12h
-  type: oci
-  url: oci://ghcr.io/open-telemetry/opentelemetry-helm-charts
+  url: oci://ghcr.io/open-telemetry/opentelemetry-helm-charts/opentelemetry-operator
+  layerSelector:
+    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    operation: copy
+  ref:
+    tag: "0.128.0"
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -34,13 +38,9 @@ spec:
     # ServiceMonitors for collectors if the CRD was present at startup
     - name: prometheus-operator-crds
       namespace: monitoring
-  chart:
-    spec:
-      chart: opentelemetry-operator
-      version: 0.128.0
-      sourceRef:
-        kind: HelmRepository
-        name: open-telemetry
+  chartRef:
+    kind: OCIRepository
+    name: opentelemetry-operator
   values:
     manager:
       resources:

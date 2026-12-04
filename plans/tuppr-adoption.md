@@ -144,8 +144,9 @@ kubectl get crd serviceaccounts.talos.dev
 
 - `Namespace` `system-upgrade`, PodSecurity `restricted`. The chart's pods are
   non-root with seccomp `RuntimeDefault`; check the upgrade and hook Jobs also pass.
-- `HelmRepository` `type: oci`, `url: oci://ghcr.io/home-operations/charts`
-- `HelmRelease` `tuppr`, chart version `0.5.14` (latest at time of writing; re-check)
+- `OCIRepository` `url: oci://ghcr.io/home-operations/charts/tuppr`, `ref.tag`
+  `0.5.14` (latest at time of writing; re-check)
+- `HelmRelease` `tuppr` with `chartRef` to that `OCIRepository`
   - `install.crds: Create`, `upgrade.crds: CreateReplace` (the CRDs ship in the
     chart's `crds/` directory).
   - `rbac.healthCheckRules`: narrow the default (read **everything**, Secrets

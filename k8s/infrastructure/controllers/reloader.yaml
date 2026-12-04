@@ -8,14 +8,18 @@ metadata:
     pod-security.kubernetes.io/warn: restricted
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
+kind: OCIRepository
 metadata:
-  name: stakater
+  name: reloader
   namespace: reloader
 spec:
   interval: 12h
-  type: oci
-  url: oci://ghcr.io/stakater/charts
+  url: oci://ghcr.io/stakater/charts/reloader
+  layerSelector:
+    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    operation: copy
+  ref:
+    tag: "2.2.18"
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -24,13 +28,9 @@ metadata:
   namespace: reloader
 spec:
   interval: 1h
-  chart:
-    spec:
-      chart: reloader
-      version: "2.2.18"
-      sourceRef:
-        kind: HelmRepository
-        name: stakater
+  chartRef:
+    kind: OCIRepository
+    name: reloader
   values:
     reloader:
       # Roll pods by stamping a pod-template annotation instead of injecting an env var into
