@@ -59,7 +59,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: executor
-          image: ghcr.io/rhyssullivan/executor-selfhost:v1.6.10
+          image: ghcr.io/rhyssullivan/executor-selfhost:v1.6.10@sha256:b9e001775d3eb7d662d347c8f7054333c78c1a4fd97cb5a86dc1d1d1406093b9
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
