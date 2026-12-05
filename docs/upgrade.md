@@ -9,9 +9,10 @@ Squash-merge PRs; closing one skips that version.
 Updates that need the same step after merging share one PR:
 
 | PR | After merging |
-|---|---|
+| --- | --- |
 | `k8s/` images and charts (one PR each) | Nothing: Flux deploys it. Check it goes healthy. |
-| kube-prometheus-stack (+ its CRDs chart) | Same as above. |
+| kube-prometheus-stack (+ its CRDs chart) | Same as above. Before merging, check the CRDs chart is on the operator version the new stack ships. |
+| Flux (operator chart + FluxInstance minor) | Same as above. Before merging, check the operator's release notes support that Flux minor. |
 | OpenTofu (providers, modules) | `just deploy-plan`, then `just deploy-apply` |
 | Cilium (own PR) | Follow [Cilium Upgrade](#cilium-upgrade) instead of a plain apply. |
 | Gateway API CRDs (own PR) | Merge only when the running Cilium supports that version. |
@@ -22,8 +23,7 @@ Updates that need the same step after merging share one PR:
 
 - Patch and digest updates under `k8s/apps/` automerge 3 days after release.
 - Not handled by Renovate: `kubectl`/`talosctl` (bumped with the cluster), Talos and Kubernetes,
-  the FluxInstance version and the operator chart in `flux.tf` (they move together), and Caddy's plugin pin
-  in `Nix/modules/caddy.nix`.
+  and Caddy's plugin pin in `Nix/modules/caddy.nix`.
 
 ## Updating skills
 

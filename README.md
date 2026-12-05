@@ -294,7 +294,9 @@ from this Git repo, once Flux is up, it will start automatically reconciling
 everything defined in `k8s/clusters/homelab` by pulling this repo and applying
 these resources in a GitOps manner. Flux will also self-reconcile the same `FluxInstance`
 from the repo, closing the GitOps loop on its own configuration (changing that
-manifest will cause the operator to change Flux itself).
+manifest will cause the operator to change Flux itself). The same goes for the operator:
+`flux-operator.yaml` adopts the Helm release the bootstrap installed, so its upgrades
+also go through Git.
 
 Going forward, changes made to resources inside the `./k8s` directory are automatically
 reconciled by Flux controllers with the current state of the cluster, otherwise
