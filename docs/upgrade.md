@@ -1,20 +1,52 @@
 # Infrastructure Upgrade Guide
 
+## Renovate
+
+Renovate ([config](../renovate.json)) opens update PRs weekly (Monday before 4am UTC) and lists
+everything pending on the Dependency Dashboard issue. Majors only get a PR once approved there.
+Squash-merge PRs; closing one skips that version.
+
+Updates that need the same step after merging share one PR:
+
+| PR | After merging |
+|---|---|
+| `k8s/` images and charts (one PR each) | Nothing: Flux deploys it. Check it goes healthy. |
+| kube-prometheus-stack (+ its CRDs chart) | Same as above. |
+| OpenTofu (providers, modules) | `just deploy-plan`, then `just deploy-apply` |
+| Cilium (own PR) | Follow [Cilium Upgrade](#cilium-upgrade) instead of a plain apply. |
+| Gateway API CRDs (own PR) | Merge only when the running Cilium supports that version. |
+| Ansible toolchain (collections + Python deps) | See [Ansible toolchain](#ansible-toolchain) |
+| Docker host (Arcane, Dozzle images) | Re-run `ansible/playbooks/ubuntu-docker.yaml` |
+| mise tools | `mise install` |
+| Lock file maintenance | `uv sync`; for `flake.lock`, `just nix-hashes` then `just nix-deploy` |
+
+- Patch and digest updates under `k8s/apps/` automerge 3 days after release.
+- Not handled by Renovate: `kubectl`/`talosctl` (bumped with the cluster), Talos and Kubernetes,
+  the FluxInstance version and the operator chart in `flux.tf` (they move together), and Caddy's plugin pin
+  in `Nix/modules/caddy.nix`.
+
 ## Updating skills
 
 - `bunx skills list` to show which skills are installed at the project level.
 - `bunx skills update` to update skills.
 
-## Upgrading Ansible collections
+## Ansible toolchain
 
-- Bump the collections pinned in `requirements.yml` → check Ansible compatibility for each one by reviewing its new requires_ansible (in its Galaxy page) → adjust the `ansible-core` bounds in `pyproject.toml` if needed.
-- This way the two constraints move together rather than drift.
+The collections (pinned in `ansible/requirements.yml`) each declare the `ansible-core` versions
+they support (`requires_ansible`, on their Galaxy page). The `ansible-core` bounds in
+`pyproject.toml` follow those declarations, so both move in the same Renovate PR rather than drift.
 
-### Refresh (upgrade) Python packages as per the constraints in `pyproject.toml` and `requirements.yml`
+1. Before merging, check every bumped collection's `requires_ansible` against the `ansible-core`
+   bounds. If they disagree, fix the bounds on the PR branch.
+2. After merging, install what the PR pinned:
 
-1. `uv lock --upgrade`
-2. `uv sync`
-3. `ansible-galaxy collection install --upgrade -r ansible/requirements.yml`
+   ```nu
+   uv sync
+   ansible-galaxy collection install --upgrade -r ansible/requirements.yml
+   ```
+
+The weekly lock file maintenance PR refreshes `uv.lock` within those bounds (what `uv lock
+--upgrade` does by hand). After merging it, only `uv sync` is needed.
 
 ## Talos Upgrade
 

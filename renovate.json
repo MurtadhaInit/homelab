@@ -31,6 +31,58 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Cilium gets its own PR: it has its own upgrade procedure (docs/upgrade.md)",
+      "matchManagers": [
+        "terraform"
+      ],
+      "matchDepNames": [
+        "!cilium"
+      ],
+      "groupName": "OpenTofu"
+    },
+    {
+      "description": "Collections and ansible-core move together (docs/upgrade.md)",
+      "matchManagers": [
+        "ansible-galaxy",
+        "pep621"
+      ],
+      "groupName": "Ansible toolchain"
+    },
+    {
+      "matchManagers": [
+        "ansible"
+      ],
+      "groupName": "Docker host"
+    },
+    {
+      "matchManagers": [
+        "mise"
+      ],
+      "groupName": "mise tools"
+    },
+    {
+      "description": "The CRDs chart must match the operator version the stack ships",
+      "matchPackageNames": [
+        "/(^|/)(kube-prometheus-stack|prometheus-operator-crds)$/"
+      ],
+      "groupName": "kube-prometheus-stack"
+    },
+    {
+      "description": "Apps deploy independently and a bad patch is one revert away; the soak lets broken releases get pulled first",
+      "matchFileNames": [
+        "k8s/apps/**"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "digest"
+      ],
+      "automerge": true,
+      "automergeStrategy": "squash",
+      "ignoreTests": true,
+      "minimumReleaseAge": "3 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "Must match the running cluster, so they're bumped as part of cluster upgrades (docs/upgrade.md)",
       "matchManagers": [
         "mise"
