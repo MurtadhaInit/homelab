@@ -5,10 +5,9 @@ metadata:
   namespace: flux-system
 spec:
   distribution:
-    # Patch-only auto-upgrades. Crossing a minor boundary unattended while the
-    # operator stays pinned in Terraform could result in incompatibility and
-    # stall this instance.
-    # Bump the minor here together with operator_chart.version in flux.tf.
+    # Patch-only auto-upgrades: a new minor can require a newer operator than the
+    # one pinned in flux-operator.yaml, and would stall this instance. Renovate
+    # bumps the minor in the same PR as the operator.
     version: "2.9.x"
     registry: "ghcr.io/fluxcd"
     artifact: "oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests"
