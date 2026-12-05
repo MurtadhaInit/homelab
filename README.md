@@ -298,6 +298,33 @@ manifest will cause the operator to change Flux itself). The same goes for the o
 `flux-operator.yaml` adopts the Helm release the bootstrap installed, so its upgrades
 also go through Git.
 
+```mermaid
+sequenceDiagram
+    participant Tofu as OpenTofu (flux.tf)
+    participant Job as Bootstrap Job
+    participant Op as Flux Operator
+    participant Flux as Flux controllers
+    participant Git as Git repo
+    actor Renovate
+
+    Note over Tofu,Git: Bootstrap (fresh cluster)
+    Tofu->>Job: run with flux-instance.yaml + sops-age key
+    Job->>Op: helm install (latest chart)
+    Job->>Op: apply FluxInstance
+    Op->>Flux: install Flux
+    Flux->>Git: sync k8s/clusters/homelab
+    Flux->>Op: adopt the Helm release (flux-operator.yaml)
+    Flux->>Op: adopt the FluxInstance (flux-instance.yaml)
+    Note over Tofu,Job: Later runs skip whatever Flux has adopted
+
+    Note over Tofu,Git: Upgrades
+    Op->>Flux: roll out Flux patch releases automatically
+    Renovate->>Git: PR: operator chart + Flux minor
+    Flux->>Git: pull the merged commit
+    Flux->>Op: helm upgrade to the pinned chart
+    Op->>Flux: upgrade Flux to the new minor
+```
+
 Going forward, changes made to resources inside the `./k8s` directory are automatically
 reconciled by Flux controllers with the current state of the cluster, otherwise
 alerts are sent in the case of failure.
