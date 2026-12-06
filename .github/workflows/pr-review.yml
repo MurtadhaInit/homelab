@@ -27,10 +27,12 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           allowed_bots: "renovate[bot]"
-          # Read-only tools plus commenting: it can't push, merge or approve
+          # A strict allowlist (default mode denies anything unlisted): read-only tools plus
+          # commenting, so it can't push, merge or approve
           claude_args: |
             --model sonnet
             --max-turns 40
+            --permission-mode default
             --allowedTools "Read,Glob,Grep,WebFetch,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh release view:*),Bash(gh release list:*)"
           prompt: |
             REPO: ${{ github.repository }}
@@ -62,6 +64,11 @@ jobs:
             Otherwise, review the change: correctness bugs, breaks of the conventions in
             AGENTS.md, and docs or comments the change makes stale. Skip style nitpicks.
 
-            Be concise. Post the result as a single comment with
-            `gh pr comment <PR NUMBER> --edit-last --create-if-none --body '<markdown>'`,
-            so a re-run replaces the previous comment instead of adding another.
+            Be concise. Post the result as a single comment, passing the markdown through a
+            heredoc (a quoted --body is rejected when a line starts with #):
+
+            gh pr comment <PR NUMBER> --edit-last --create-if-none --body-file - <<'EOF'
+            <markdown>
+            EOF
+
+            --edit-last makes a re-run replace the previous comment instead of adding another.
