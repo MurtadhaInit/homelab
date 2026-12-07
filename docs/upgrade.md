@@ -25,6 +25,16 @@ Updates that need the same step after merging share one PR:
 - Not handled by Renovate: `kubectl`/`talosctl` (bumped with the cluster), Talos and Kubernetes,
   and Caddy's plugin pin in `Nix/modules/caddy.nix`.
 
+### Handling a PR
+
+1. Read the review comment ([workflow](../.github/workflows/renovate-review.yml)).
+2. If the PR has a manual step, preview it from the PR branch with `gh pr checkout <number>` then `just deploy-plan` for instance (OpenTofu).
+3. Squash-merge on GitHub.
+   - For `k8s/` PRs that's it: Flux deploys the merge, so check it goes healthy.
+   - Otherwise switch back to `main`, pull, and run the step there, so what's applied matches `main`.
+4. If it breaks, revert with `gh pr revert <number>` and merge the revert PR (then re-run the step
+   for non-`k8s/` PRs).
+
 ## Updating skills
 
 - `bunx skills list` to show which skills are installed at the project level.
