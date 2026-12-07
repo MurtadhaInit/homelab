@@ -16,10 +16,9 @@ metadata:
   name: hermes-env
 data:
   TZ: Asia/Amman
-  HERMES_DASHBOARD: "1"
 ---
 # Copied over the volume's config.yaml on every start, so git stays the source of
-# truth: settings changed at runtime (dashboard, `hermes config set`) don't survive a restart.
+# truth: settings changed at runtime (e.g. `hermes config set`) don't survive a restart.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -32,6 +31,19 @@ data:
     terminal:
       # Commands run inside this pod, so the pod's isolation is the sandbox.
       backend: local
+    # The gateway serves the browser UI itself; its sign-in comes from the HERMES_DASHBOARD_* env.
+    webapp:
+      enabled: true
+      host: 0.0.0.0
+      port: 9120
+      # Builds the sign-in callback, which would otherwise be http://.
+      public_url: https://hermes.k8s.murtadha.dev
+    dashboard:
+      # The HTTPRoute's Envoy connects from a node's pod-CIDR address; trusting its
+      # X-Forwarded-Proto gets the session cookies set Secure. The network policy admits only
+      # Envoy, so trusting the whole pod CIDR trusts nothing else.
+      trusted_proxies:
+        - 10.244.0.0/16
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -56,10 +68,10 @@ metadata:
   annotations:
     ignore-check.kube-linter.io/non-isolated-pod: "isolated by CiliumNetworkPolicy"
     ignore-check.kube-linter.io/run-as-non-root: "s6-overlay init needs root; it drops to UID 10000 itself"
-    # No liveness probe: it would add nothing and could do harm. The gateway is the container's
-    # main process, so a crash already ends the container and the kubelet restarts it; s6
-    # supervises the dashboard and restarts it on its own. The only port to probe is the
-    # dashboard's: a dashboard fault would restart a healthy gateway, while a hung gateway passes.
+    # No liveness probe: the gateway is the container's main process, so a crash already ends
+    # the container and the kubelet restarts it. Only a hang would need one, and catching it
+    # takes an HTTP health check (a TCP probe passes while the kernel still accepts
+    # connections), which the Webapp doesn't document.
     ignore-check.kube-linter.io/no-liveness-probe: "crashes already restart the container (see comment)"
     reloader.stakater.com/auto: "true"
 spec:
@@ -123,8 +135,8 @@ spec:
                 - SETGID
                 - SETUID
           ports:
-            - name: dashboard
-              containerPort: 9119
+            - name: webapp
+              containerPort: 9120
           envFrom:
             - configMapRef:
                 name: hermes-env
@@ -135,12 +147,12 @@ spec:
               mountPath: /opt/data
           startupProbe:
             tcpSocket:
-              port: dashboard
+              port: webapp
             failureThreshold: 30
             periodSeconds: 10
           readinessProbe:
             tcpSocket:
-              port: dashboard
+              port: webapp
             periodSeconds: 10
           resources:
             requests:
@@ -167,10 +179,10 @@ spec:
   selector:
     app: hermes
   ports:
-    - name: dashboard
-      port: 9119
+    - name: webapp
+      port: 9120
       protocol: TCP
-      targetPort: dashboard
+      targetPort: webapp
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -186,9 +198,9 @@ spec:
   rules:
     - backendRefs:
         - name: hermes
-          port: 9119
+          port: 9120
 ---
-# Only the gateway reaches the dashboard. The agent runs shell commands, so egress is
+# Only the gateway reaches the Webapp. The agent runs shell commands, so egress is
 # limited to DNS and the public internet: no LAN, tailnet, or in-cluster services.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -203,7 +215,7 @@ spec:
         - ingress
       toPorts:
         - ports:
-            - port: dashboard
+            - port: webapp
               protocol: TCP
   egress:
     - toEndpoints:
