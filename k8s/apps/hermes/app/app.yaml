@@ -18,7 +18,8 @@ data:
   TZ: Asia/Amman
 ---
 # Copied over the volume's config.yaml on every start, so git stays the source of
-# truth: settings changed at runtime (e.g. `hermes config set`) don't survive a restart.
+# truth: settings changed at runtime (e.g. `hermes config set` or via the webapp)
+# don't survive a restart.
 apiVersion: v1
 kind: ConfigMap
 metadata:
