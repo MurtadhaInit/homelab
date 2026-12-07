@@ -1,0 +1,223 @@
+---
+# Baseline, not restricted: the image's s6-overlay init must start as root to prepare
+# the data volume before dropping to the `hermes` user (UID 10000) on its own.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hermes
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/warn: baseline
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hermes-env
+data:
+  TZ: Asia/Amman
+  HERMES_DASHBOARD: "1"
+---
+# Copied over the volume's config.yaml on every start, so git stays the source of
+# truth: settings changed at runtime (dashboard, `hermes config set`) don't survive a restart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hermes-config
+data:
+  config.yaml: |
+    model:
+      provider: anthropic
+      default: claude-sonnet-5-5
+    terminal:
+      # Commands run inside this pod, so the pod's isolation is the sandbox.
+      backend: local
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-data
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: longhorn
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: hermes
+  name: hermes
+  annotations:
+    ignore-check.kube-linter.io/non-isolated-pod: "isolated by CiliumNetworkPolicy"
+    ignore-check.kube-linter.io/run-as-non-root: "s6-overlay init needs root; it drops to UID 10000 itself"
+    # No liveness probe: it would add nothing and could do harm. The gateway is the container's
+    # main process, so a crash already ends the container and the kubelet restarts it; s6
+    # supervises the dashboard and restarts it on its own. The only port to probe is the
+    # dashboard's: a dashboard fault would restart a healthy gateway, while a hung gateway passes.
+    ignore-check.kube-linter.io/no-liveness-probe: "crashes already restart the container (see comment)"
+    reloader.stakater.com/auto: "true"
+spec:
+  # Two gateways on one data directory corrupt each other's state.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hermes
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: hermes
+    spec:
+      automountServiceAccountToken: false # the agent gets no access to the Kubernetes API.
+      securityContext:
+        fsGroup: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: config
+          image: nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+          command: ["cp", "/config/config.yaml", "/opt/data/config.yaml"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10000
+            runAsGroup: 10000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+            - name: config
+              mountPath: /config
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      containers:
+        - name: hermes
+          image: nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+          # `args`, not `command`: overriding the entrypoint would bypass the s6-overlay init.
+          args: ["gateway", "run"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            # Just what the init needs to fix volume ownership, drop to `hermes`, and
+            # signal its services on shutdown.
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+                - KILL
+                - SETGID
+                - SETUID
+          ports:
+            - name: dashboard
+              containerPort: 9119
+          envFrom:
+            - configMapRef:
+                name: hermes-env
+            - secretRef:
+                name: hermes-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+          startupProbe:
+            tcpSocket:
+              port: dashboard
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: dashboard
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: hermes-data
+        - name: config
+          configMap:
+            name: hermes-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: hermes
+  name: hermes
+spec:
+  type: ClusterIP
+  selector:
+    app: hermes
+  ports:
+    - name: dashboard
+      port: 9119
+      protocol: TCP
+      targetPort: dashboard
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hermes
+spec:
+  parentRefs:
+    - name: homelab
+      namespace: gateway-system
+      sectionName: https
+  hostnames:
+    - hermes.k8s.murtadha.dev
+  rules:
+    - backendRefs:
+        - name: hermes
+          port: 9119
+---
+# Only the gateway reaches the dashboard. The agent runs shell commands, so egress is
+# limited to DNS and the public internet: no LAN, tailnet, or in-cluster services.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes
+spec:
+  endpointSelector:
+    matchLabels:
+      app: hermes
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: dashboard
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
