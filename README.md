@@ -496,6 +496,8 @@ More services to come.
 - [ ] **Adopt Renovate** ⚡ to open update PRs for images and all sorts of dependencies + add an AI PR review tool
 - [ ] **Storage**: ⚡ fix the diagram, build a clear mental model, adopt a clear choice for new nodes / fresh installations, and rewrite the storage section here including the adoption of some cloud backup option.
 - [ ] **Adopt Kyverno** to refuse to run an image not carrying valid provenance attestation from my pipeline (for the e-store deployment)
+- [ ] **Install a homepage app** ⚡ to curate an accessible one stop shop of all self-hosted services and avoid massive bookmark lists (+ add a few useful widgets).
+- [ ] **Deploy remaining core services**: ⚡ Immich, BookOrbit, Paperless-ngx, Hermes, and OpenCloud.
 
 ## License
 
