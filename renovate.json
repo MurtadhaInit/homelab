@@ -92,6 +92,30 @@
       "groupName": "Flux"
     },
     {
+      "description": "Karakeep's compose file ships the app and its Chrome image together",
+      "matchPackageNames": [
+        "ghcr.io/karakeep-app/karakeep",
+        "ghcr.io/karakeep-app/karakeep-chrome"
+      ],
+      "groupName": "Karakeep",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Tags are <Chrome version>-r<image revision>. A Chrome major is a routine browser release, not a breaking change",
+      "matchPackageNames": [
+        "ghcr.io/karakeep-app/karakeep-chrome"
+      ],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)-r(?<revision>\\d+)$",
+      "dependencyDashboardApproval": false
+    },
+    {
+      "description": "Follows the version Karakeep's compose file ships, so it's bumped with Karakeep (docs/upgrade.md)",
+      "matchPackageNames": [
+        "getmeili/meilisearch"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Apps deploy independently and a bad patch is one revert away; the soak lets broken releases get pulled first",
       "matchFileNames": [
         "k8s/apps/**"
