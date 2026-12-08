@@ -5,6 +5,7 @@ resources:
   - cloudflare-api-token.sops.yaml
   - longhorn.yaml
   - reloader.yaml
+  - cloudnative-pg.yaml
   - prometheus-operator-crds.yaml
   - kube-prometheus-stack.yaml
   - grafana-admin.sops.yaml

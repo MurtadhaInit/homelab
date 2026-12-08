@@ -88,6 +88,14 @@
           loop: "{{ nocow_dirs }}"
           changed_when: false
 
+    - name: Create the book library directory (BookOrbit mounts it read-only over NFS)
+      ansible.builtin.file:
+        path: /mnt/bulk/books
+        state: directory
+        mode: "0750"
+        owner: murtadha
+        group: murtadha
+
     - name: Export the bulk SSD over NFS
       block:
         - name: Install the NFS server

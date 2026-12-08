@@ -1,0 +1,37 @@
+# The book library on the bulk SSD, mounted by the kubelet's native NFS client.
+# BookOrbit only supports network libraries read-only, so books are added on the
+# share itself and picked up by scheduled scans.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: bookorbit-library
+spec:
+  capacity:
+    storage: 100Gi # informational; NFS enforces no size
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  # Reserved for this claim so no other PVC can bind it.
+  claimRef:
+    namespace: bookorbit
+    name: bookorbit-library
+  mountOptions:
+    - nfsvers=4.2
+  nfs:
+    server: 10.20.30.40
+    path: /mnt/bulk/books
+    readOnly: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bookorbit-library
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: ""
+  volumeName: bookorbit-library
+  resources:
+    requests:
+      storage: 100Gi

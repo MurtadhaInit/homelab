@@ -5,6 +5,7 @@ resources:
   - cluster-issuers.yaml
   - gateway.yaml
   - longhorn-recurring-jobs.yaml
+  - longhorn-local-storageclass.yaml
   - proxmox-node-scrape.yaml
   - grafana-dashboards
   - flux-web-ui.yaml

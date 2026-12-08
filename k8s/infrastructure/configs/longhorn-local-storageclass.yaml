@@ -1,0 +1,16 @@
+# For workloads that replicate their own data (e.g. CloudNativePG clusters): a second copy
+# in Longhorn would only double the disk use. The one replica follows the pod to its node
+# (`best-effort`); until it's rebuilt there, the pod uses the old copy over the network,
+# where `strict-local` would leave the volume unusable. So spreading the workload's pods
+# spreads its copies. The volume is unavailable while its replica's node is down.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-local
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+parameters:
+  numberOfReplicas: "1"
+  dataLocality: best-effort
+  fsType: ext4
