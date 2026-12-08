@@ -37,12 +37,13 @@ data:
       enabled: true
       host: 0.0.0.0
       port: 9120
-      # Builds the sign-in callback, which would otherwise be http://.
+      # The address browsers reach it on. TLS ends at the Gateway, so without this the app
+      # sees plain HTTP and redirects to http:// after sign-in.
       public_url: https://hermes.k8s.murtadha.dev
     dashboard:
-      # The HTTPRoute's Envoy connects from a node's pod-CIDR address; trusting its
-      # X-Forwarded-Proto gets the session cookies set Secure. The network policy admits only
-      # Envoy, so trusting the whole pod CIDR trusts nothing else.
+      # The HTTPRoute's Envoy connects over plain HTTP from a node's pod-CIDR address;
+      # trusting its `X-Forwarded-Proto: https` gets the session cookies marked Secure.
+      # The network policy admits only Envoy, so trusting the whole pod CIDR trusts nothing else.
       trusted_proxies:
         - 10.244.0.0/16
 ---
