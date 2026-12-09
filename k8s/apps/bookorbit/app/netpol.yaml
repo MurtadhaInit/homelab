@@ -1,5 +1,6 @@
-# Only the gateway reaches BookOrbit. Egress covers its database and the public internet
-# (metadata providers, Kobo store, reading-sync services), but not the LAN or tailnet.
+# Only the gateway reaches BookOrbit. Egress covers its database, Prowlarr (book requests),
+# and the public internet (metadata providers, Kobo store, reading-sync services), but not
+# the LAN or tailnet.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -30,6 +31,14 @@ spec:
       toPorts:
         - ports:
             - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prowlarr
+            app: prowlarr
+      toPorts:
+        - ports:
+            - port: http
               protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0

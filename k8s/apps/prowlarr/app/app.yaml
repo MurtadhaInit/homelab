@@ -1,0 +1,147 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prowlarr-env
+data:
+  TZ: Asia/Amman
+  # Not `DisabledForLocalAddresses`: every request arrives from the in-cluster gateway,
+  # so all of them would count as local and skip the login.
+  PROWLARR__AUTH__METHOD: Forms
+  PROWLARR__AUTH__REQUIRED: Enabled
+  PROWLARR__LOG__LEVEL: info # upstream defaults to debug
+  PROWLARR__LOG__ANALYTICSENABLED: "false"
+---
+# SQLite databases, indexer definitions, logs, and Prowlarr's scheduled backups.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prowlarr-config
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: prowlarr
+  name: prowlarr
+  annotations:
+    ignore-check.kube-linter.io/non-isolated-pod: "isolated by CiliumNetworkPolicy"
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prowlarr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: prowlarr
+    spec:
+      automountServiceAccountToken: false # the app never calls the Kubernetes API.
+      # The image's `nobody` user, set numerically since the kubelet can't verify a named
+      # user is non-root. The image never chowns /config, so fsGroup makes the volume writable.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: prowlarr
+          image: ghcr.io/home-operations/prowlarr:3.1.0.5799@sha256:15b68a6e69f893a3ede6fed405594d3f5d9e9d13648246a0fefbafe4fd7f595b
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 9696
+          envFrom:
+            - configMapRef:
+                name: prowlarr-env
+            # A fixed API key: Prowlarr would otherwise generate one on first start, and a
+            # rebuilt volume would break every app connected to it.
+            - secretRef:
+                name: prowlarr-secrets
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
+          # /ping is unauthenticated and fails when the database is unreachable.
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: prowlarr-config
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: prowlarr
+  name: prowlarr
+spec:
+  type: ClusterIP
+  selector:
+    app: prowlarr
+  ports:
+    - name: http
+      port: 9696
+      protocol: TCP
+      targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: prowlarr
+spec:
+  parentRefs:
+    - name: homelab
+      namespace: gateway-system
+      sectionName: https
+  hostnames:
+    - prowlarr.k8s.murtadha.dev
+  rules:
+    - backendRefs:
+        - name: prowlarr
+          port: 9696

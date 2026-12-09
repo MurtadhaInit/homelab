@@ -9,3 +9,4 @@ resources:
   - ./stash/ks.yaml
   - ./hermes/ks.yaml
   - ./bookorbit/ks.yaml
+  - ./prowlarr/ks.yaml

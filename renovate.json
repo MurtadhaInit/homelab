@@ -131,6 +131,18 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
+      "description": "The image also tags Prowlarr's develop (beta) builds, indistinguishable from stable ones: approve only versions marked stable on github.com/Prowlarr/Prowlarr/releases",
+      "matchPackageNames": [
+        "ghcr.io/home-operations/prowlarr"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Must match the running cluster, so they're bumped as part of cluster upgrades (docs/upgrade.md)",
       "matchManagers": [
         "mise"

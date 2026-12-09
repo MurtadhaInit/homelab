@@ -23,6 +23,8 @@ Updates that need the same step after merging share one PR:
 | Lock file maintenance | `uv sync`; for `flake.lock`, `just nix-hashes` then `just nix-deploy` |
 
 - Patch and digest updates under `k8s/apps/` automerge 3 days after release.
+- Prowlarr versions wait for approval on the Dependency Dashboard, since its image also tags beta
+  builds: approve only ones marked stable on [its releases](https://github.com/Prowlarr/Prowlarr/releases).
 - Not handled by Renovate: `kubectl`/`talosctl` (bumped with the cluster), Talos and Kubernetes,
   Meilisearch (bumped with Karakeep), and Caddy's plugin pin in `Nix/modules/caddy.nix`.
 
