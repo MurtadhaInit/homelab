@@ -6,6 +6,8 @@ data:
   TZ: Asia/Amman
   # Not `DisabledForLocalAddresses`: every request arrives from the in-cluster gateway,
   # so all of them would count as local and skip the login.
+  # Forcing a method hides Prowlarr's first-run "create a login" prompt, so a fresh volume
+  # needs its user created through the API (docs/media.md).
   PROWLARR__AUTH__METHOD: Forms
   PROWLARR__AUTH__REQUIRED: Enabled
   PROWLARR__LOG__LEVEL: info # upstream defaults to debug
@@ -23,7 +25,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 1Gi
+      storage: 512Mi
   storageClassName: longhorn
 ---
 apiVersion: apps/v1

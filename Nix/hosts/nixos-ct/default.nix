@@ -81,9 +81,6 @@
     caddy-cloudflare-token = {
       file = ../../secrets/caddy-cloudflare-token.age;
     };
-    prowlarr-api-key = {
-      file = ../../secrets/prowlarr-api-key.age;
-    };
     sonarr-api-key = {
       file = ../../secrets/sonarr-api-key.age;
     };
