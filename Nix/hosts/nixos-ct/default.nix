@@ -11,7 +11,6 @@
     ../../modules/caddy.nix
     ../../modules/adguardhome.nix
     ../../modules/tailscale.nix
-    ../../modules/prowlarr.nix
     ../../modules/sonarr.nix
     ../../modules/sabnzbd.nix
     ../../modules/seerr.nix
@@ -119,10 +118,6 @@
     cloudflareTokenFile = config.age.secrets.caddy-cloudflare-token.path;
   };
   homelab.adguardhome.enable = true;
-  homelab.prowlarr = {
-    enable = true;
-    apiKeyFile = config.age.secrets.prowlarr-api-key.path;
-  };
   homelab.sonarr = {
     enable = true;
     apiKeyFile = config.age.secrets.sonarr-api-key.path;

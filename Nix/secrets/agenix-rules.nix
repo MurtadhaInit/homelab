@@ -37,12 +37,6 @@ in
     nixos-ct
   ];
 
-  # Generate with (Nushell): $"PROWLARR__AUTH__APIKEY=(openssl rand -hex 16 | str trim)\n" | nix run github:ryantm/agenix -- -e prowlarr-api-key.age
-  "prowlarr-api-key.age".publicKeys = [
-    murtadha
-    nixos-ct
-  ];
-
   # Generate with (Nushell): $"SONARR__AUTH__APIKEY=(openssl rand -hex 16 | str trim)\n" | nix run github:ryantm/agenix -- -e sonarr-api-key.age
   "sonarr-api-key.age".publicKeys = [
     murtadha
@@ -73,6 +67,14 @@ in
     murtadha
     nixos-ct
     nixos-ct-2
+  ];
+
+  # ########## ⚠️ RETIRED SERVICES ⚠️ ##########
+
+  # Generate with (Nushell): $"PROWLARR__AUTH__APIKEY=(openssl rand -hex 16 | str trim)\n" | nix run github:ryantm/agenix -- -e prowlarr-api-key.age
+  "prowlarr-api-key.age".publicKeys = [
+    murtadha
+    nixos-ct
   ];
 
   # Stash web UI password (this file must hold the bcrypt *hash*).
