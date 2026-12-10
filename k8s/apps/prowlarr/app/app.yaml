@@ -4,9 +4,10 @@ metadata:
   name: prowlarr-env
 data:
   TZ: Asia/Amman
-  # Not `DisabledForLocalAddresses`: every request arrives from the in-cluster gateway,
-  # so all of them would count as local and skip the login.
-  # Forcing a method hides Prowlarr's first-run "create a login" prompt, so a fresh volume
+  # Always require a login. `DisabledForLocalAddresses`, the usual way to skip it at home,
+  # wouldn't work here anyway: requests through the gateway never count as local because
+  # they carry an X-Forwarded-For that Prowlarr doesn't trust.
+  # Setting a method skips Prowlarr's first-run "create a login" prompt, so a fresh volume
   # needs its user created through the API (docs/media.md).
   PROWLARR__AUTH__METHOD: Forms
   PROWLARR__AUTH__REQUIRED: Enabled
