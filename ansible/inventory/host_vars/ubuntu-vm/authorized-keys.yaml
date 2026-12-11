@@ -1,0 +1,6 @@
+---
+# Clients allowed to SSH in as the login user, beyond the cloud-init bootstrap key.
+authorized_ssh_keys:
+  # Rex for iOS (Secure Enclave keys)
+  - ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBBOj7Qb+jRhTNJP8P+tz7qq6HuZf9KyZG7xtPNaZK3cHJkS7ldIF1Zdx/II/snhZhEdudnKmPX0CHs4OugZzGeY= rex@iPhone
+  - ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNni3e5GiRCJdFCHNI7yxt0qIA4zvNz6QWN/JGx2CPpfWtcpF63xSu/WlasMVQXmDZDB8xutmYok8o4uFECqu/8= rex@iPad
