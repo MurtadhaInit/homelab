@@ -12,7 +12,6 @@
     ../../modules/adguardhome.nix
     ../../modules/tailscale.nix
     ../../modules/sonarr.nix
-    ../../modules/sabnzbd.nix
     ../../modules/seerr.nix
   ];
 
@@ -84,14 +83,6 @@
     sonarr-api-key = {
       file = ../../secrets/sonarr-api-key.age;
     };
-    sabnzbd-secrets = {
-      file = ../../secrets/sabnzbd-secrets.age;
-      owner = "murtadha";
-    };
-    sabnzbd-server = {
-      file = ../../secrets/sabnzbd-server.age;
-      owner = "murtadha";
-    };
     tailscale-oauth-secret = {
       file = ../../secrets/tailscale-oauth-secret.age;
     };
@@ -118,11 +109,6 @@
   homelab.sonarr = {
     enable = true;
     apiKeyFile = config.age.secrets.sonarr-api-key.path;
-  };
-  homelab.sabnzbd = {
-    enable = true;
-    secretsFile = config.age.secrets.sabnzbd-secrets.path;
-    serverSecretsFile = config.age.secrets.sabnzbd-server.path;
   };
   homelab.seerr.enable = true;
   homelab.tailscale = {
