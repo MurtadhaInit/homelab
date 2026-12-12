@@ -7,6 +7,11 @@
 
 let
   cfg = config.homelab.qbittorrent;
+
+  # An empty save path puts a category in <DefaultSavePath>/<name>.
+  categories = lib.genAttrs [ "tv" "movies" "books" "stuff" ] (_: {
+    save_path = "";
+  });
 in
 {
   options.homelab.qbittorrent = {
@@ -16,6 +21,13 @@ in
   config = lib.mkIf cfg.enable {
     # openFirewall only opens TCP; uTP and DHT use the torrenting port over UDP.
     networking.firewall.allowedUDPPorts = [ config.services.qbittorrent.torrentingPort ];
+
+    # Written on every start, like qBittorrent.conf, so categories made in the web UI
+    # don't survive a restart.
+    systemd.services.qbittorrent.preStart = ''
+      install -Dm600 ${pkgs.writeText "categories.json" (builtins.toJSON categories)} \
+        "${config.services.qbittorrent.profileDir}/qBittorrent/config/categories.json"
+    '';
 
     services.qbittorrent = {
       enable = true;
@@ -46,8 +58,8 @@ in
           MaxUploads = 8; # instead of 20 default
           MaxUploadsPerTorrent = 2; # instead of 4 default
 
-          # Categories (kept in qBittorrent's categories.json, not this file) save to
-          # subfolders here, so downloads share a filesystem with the libraries for hardlinks.
+          # Categories save to subfolders here, so downloads share a filesystem with the
+          # libraries for hardlinks.
           DefaultSavePath = "/mnt/bulk/data/torrents";
           # Torrents follow their category's folder, and a save path change moves the
           # files instead of switching the affected torrents to manual.
