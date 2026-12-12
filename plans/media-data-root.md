@@ -1,0 +1,218 @@
+# One media data root on `/mnt/bulk/data`
+
+Move every download and library onto one filesystem so downloads hardlink into
+libraries: no copies, no path mappings, and a BookOrbit that can write its library.
+
+```
+/mnt/bulk/data/
+├── torrents/{tv,movies,books,to-stream}   ← qBittorrent, one folder per category
+└── media/{tv,movies,books}                ← libraries (Jellyfin, BookOrbit, later Sonarr)
+```
+
+Until Sonarr returns, nothing hardlinks TV or movies into `media/`, so Jellyfin reads
+`torrents/{tv,movies}` directly.
+
+## Checklist
+
+**Done**
+
+- [x] Retire SABnzbd; disable Sonarr; delete `/mnt/media/{downloads,media,sonarr}`
+      and `/var/lib/sabnzbd`; drop their Caddy routes.
+- [x] Backup: `~/Backups/prox-media-2026-12-12` on the laptop (documents,
+      qbittorrent, jellyfin, syncthing). Verified, except two Jellyfin `.mblink`
+      pointer files whose names differ only in case (harmless: the paths are also in
+      the library's `options.xml`).
+- [x] Storage round 1: `/mnt/media` 361G → 200G; the freed 160G added to bulk as
+      `pve/bulk2`; bulk metadata `raid1`. Bulk is 1.07TiB with ~165G free.
+
+**Next**
+
+1. [x] Claude: document the storage change (README storage section, mounts notes in
+       `ansible/playbooks/proxmox-fs-host-1.yaml`, `docs/decisions.md`).
+   [ ] You: `docs/storage.drawio`.
+2. [x] Claude: qBittorrent Nix change: default save path `/mnt/bulk/data/torrents`,
+       Automatic Torrent Management by default with relocation on save path changes,
+       port pinned to 45586 and opened on TCP and UDP.
+   [ ] You: commit and deploy. qBittorrent restarts (the torrents resume).
+   [ ] You, UniFi: forward TCP+UDP 45586 to `10.20.30.50`, unless UPnP is on.
+3. [ ] You, in the qBittorrent web UI: create categories `tv`, `movies`, `books`,
+       `to-stream` (empty save paths, so each lands in `torrents/<name>`).
+4. [ ] You: stop Jellyfin. For each group of torrents on bulk or `/mnt/media`: select
+       them, set the category, then turn on "Automatic Torrent Management" for them
+       (right-click). Existing torrents are Manual, so only the second step makes
+       qBittorrent move their files: instant on bulk, a copy for the 97G on
+       `/mnt/media`. Torrents on the USB HDD stay Manual and don't move.
+5. [ ] You: `mv` what isn't a torrent: `/mnt/bulk/books` → `data/media/books`, and
+       anything left in `To Stream`/`to-stream` that qBittorrent doesn't track.
+6. [ ] You: repoint Jellyfin's libraries and start it. Watched status may reset for
+       moved items. The Movies library today points at
+       `/mnt/usb-hdd/To Stream/Movies`, `/mnt/bulk/To Stream/Movies`,
+       `/mnt/bulk/to-stream/movies` and `/mnt/media/to-stream/movies`.
+7. [ ] Storage round 2 (optional, once `/mnt/media/to-stream` is empty): section 4
+       below.
+8. [ ] Claude: NFS-export `/mnt/bulk/data` read-write to the workers; BookOrbit mounts
+       it at the same path, with the Book Dock and a writable books library inside,
+       network access to qBittorrent, and qBittorrent as its download client
+       (category `books`, hardlinks on).
+
+**Watch**
+
+- [ ] `/mnt/bulk` mounts after the next planned reboot of `prox`.
+- [ ] `Metadata,RAID1` headroom in `btrfs filesystem usage /mnt/bulk` (see section 3).
+
+**Later**
+
+- Codify the `data/` tree in `ansible/playbooks/proxmox-fs-host-1.yaml` and drop the
+  legacy `To Stream`/`to-stream` directories once they're empty.
+- qbit_manage to clean up torrents whose library copy is gone.
+- qBittorrent and Sonarr into the cluster (LoadBalancer IP and a port forward for
+  peers). Seerr has no backend until then.
+- Real backups: restic or Kopia with an off-site copy, and Syncthing file
+  versioning on `documents`.
+- prox2's spare space: bigger Longhorn disks on both workers, or a backup target.
+
+---
+
+# Storage runbook: merge `/mnt/media`'s spare space into bulk
+
+Shrink the `pve/media` LV on `prox`'s NVMe and hand the freed space to the bulk
+btrfs filesystem as a second device, so bulk grows in place without moving data.
+
+## Why
+
+One writable data root (`/mnt/bulk/data/{torrents,media}`) on one filesystem, so
+downloads and libraries can hardlink. Bulk is full (6G free) while `/mnt/media` is
+40% used, and the `pve` VG has no free extents, so the space has to come from
+shrinking `/mnt/media`.
+
+`/mnt/media` stays its own filesystem for the irreplaceable and system data
+(documents, Syncthing, the qBittorrent profile, Jellyfin, the Longhorn disk), so a
+failure of the bulk pool can't touch it.
+
+| | Before | After round 1 | After round 2 (optional) |
+|---|---|---|---|
+| `/mnt/media` | 361G | 200G | 140G |
+| bulk | 932G | ~1.09T | ~1.15T |
+
+Round 2 can only happen after `media/to-stream` (97G) has moved into
+`bulk/data/torrents` through qBittorrent.
+
+**Cost:** with data stored `single`, bulk needs both the SATA SSD and the NVMe. Losing
+either loses the files whose data sat on it. Metadata goes `raid1` so the
+filesystem stays mountable to recover the rest. An NVMe failure already takes the
+whole host down, and bulk's content is re-downloadable.
+
+## Conventions
+
+- `prox#` = root shell on `prox` (`ssh root@10.20.30.40`), bash.
+- `laptop>` = Nushell on the laptop.
+- Sizes: btrfs and LVM both read `g` as GiB.
+
+## 0. Backup
+
+Copy what can't be re-downloaded off the host. Snapshot first, so the copy is
+consistent while services keep running.
+
+```nu
+laptop> ssh root@nixos-ct systemctl stop jellyfin qbittorrent
+```
+
+```bash
+prox# btrfs subvolume snapshot -r /mnt/media /mnt/media/.backup-snap
+```
+
+```nu
+laptop> ssh root@nixos-ct systemctl start jellyfin qbittorrent
+laptop> let dest = $"($env.HOME)/Backups/prox-media-(date now | format date '%F')"
+laptop> mkdir $dest
+laptop> rsync -aH --info=progress2 --exclude /proxmox --exclude /to-stream --exclude /jellyfin/cache root@10.20.30.40:/mnt/media/.backup-snap/ $"($dest)/"
+# Verify: a checksum dry run that lists nothing means the copy matches.
+laptop> rsync -aHn --checksum --itemize-changes --exclude /proxmox --exclude /to-stream --exclude /jellyfin/cache root@10.20.30.40:/mnt/media/.backup-snap/ $"($dest)/"
+```
+
+```bash
+prox# btrfs subvolume delete /mnt/media/.backup-snap
+```
+
+Delete the snapshot once verified: it pins the 97G of `to-stream` and grows as the
+Longhorn disk changes.
+
+## 1. Pre-flight
+
+```bash
+prox# btrfs device stats /mnt/media; btrfs device stats /mnt/bulk   # all zeros
+prox# btrfs scrub start -B /mnt/media                                # no errors
+prox# btrfs filesystem usage -h /mnt/media                           # Used well under 190GiB
+prox# vgs pve                                                        # VFree 0
+```
+
+## 2. Shrink `/mnt/media` (round 1)
+
+Order is what keeps this safe: **filesystem first, below the target; then the LV,
+to the target; then grow the filesystem back to fill the LV.** The LV must never
+be smaller than the filesystem.
+
+```bash
+prox# btrfs filesystem resize 190g /mnt/media    # online; relocates chunks past 190GiB
+prox# btrfs filesystem show /mnt/media           # devid 1 size 190.00GiB
+prox# lvreduce -t -L 200g pve/media              # dry run
+prox# lvreduce -L 200g pve/media
+prox# btrfs filesystem resize max /mnt/media     # back up to exactly the LV size
+prox# btrfs filesystem show /mnt/media           # size 200.00GiB
+```
+
+`lvreduce` defaults to `--fs checksize`. If it refuses because it can't check
+btrfs, confirm the `show` output says 190GiB, then rerun with `--fs ignore`.
+
+Rollback before `lvreduce`: `btrfs filesystem resize max /mnt/media`.
+
+## 3. Add the freed space to bulk
+
+```bash
+prox# lvcreate -l 100%FREE -n bulk2 pve
+prox# btrfs device add /dev/pve/bulk2 /mnt/bulk
+```
+
+The SATA SSD has no unallocated space, but `raid1` metadata needs a chunk on both
+devices. A plain metadata balance rewrites the DUP metadata chunk onto `bulk2`, the
+only device with space, which frees about 2GiB on the SSD. Relocating data chunks
+instead fails with ENOSPC on a full filesystem, and none are empty enough for
+`-dusage` to pick.
+
+```bash
+prox# btrfs balance start -m /mnt/bulk
+prox# btrfs balance start -mconvert=raid1 /mnt/bulk   # system chunks follow metadata
+prox# btrfs filesystem show /mnt/bulk                 # two devices
+prox# btrfs filesystem usage -h /mnt/bulk             # Data single, Metadata/System RAID1
+```
+
+Rollback, only while bulk's data still fits on the SSD:
+`btrfs device remove /dev/pve/bulk2 /mnt/bulk`.
+
+Until content on the SSD is deleted, it stays fully allocated, so new `raid1`
+metadata chunks can't be allocated there. The two existing chunks leave several
+times today's metadata as headroom; watch `Metadata,RAID1` in `btrfs filesystem usage`.
+
+At boot, `LABEL=bulk` mounts once udev has seen both devices. The `pve` VG is active
+early because root is on it. `nofail` means a missing member leaves bulk unmounted
+instead of blocking boot.
+
+## 4. Round 2 (optional, after `media/to-stream` is moved)
+
+```bash
+prox# btrfs filesystem resize 130g /mnt/media
+prox# lvreduce -L 140g pve/media
+prox# btrfs filesystem resize max /mnt/media
+prox# lvextend -l +100%FREE pve/bulk2
+prox# btrfs filesystem show /mnt/bulk                  # note bulk2's devid
+prox# btrfs filesystem resize <devid>:max /mnt/bulk
+```
+
+140G covers the Longhorn disk at its full 60G, plus documents and configs, with about
+50G of headroom.
+
+## Afterwards
+
+- Document `bulk2` and the new `/mnt/media` size in the README storage section,
+  `docs/storage.drawio`, and the mounts NOTE in `ansible/playbooks/proxmox-fs-host-1.yaml`.
+- Record the decision in `docs/decisions.md`.
