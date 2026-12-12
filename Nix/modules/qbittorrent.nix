@@ -14,13 +14,18 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # openFirewall only opens TCP; uTP and DHT use the torrenting port over UDP.
+    networking.firewall.allowedUDPPorts = [ config.services.qbittorrent.torrentingPort ];
+
     services.qbittorrent = {
       enable = true;
       openFirewall = true;
       user = "murtadha";
       group = "murtadha";
       webuiPort = 9080;
-      # torrentingPort =
+      # Pinned for the router's port forward: the config file is regenerated on every
+      # start, so an unset port would be a new random one after each restart.
+      torrentingPort = 45586;
       # Use this for torrent migrations and the like: https://github.com/jslay88/qbt_migrate
       profileDir = "/mnt/media/qbittorrent";
       serverConfig = {
@@ -41,7 +46,16 @@ in
           MaxUploads = 8; # instead of 20 default
           MaxUploadsPerTorrent = 2; # instead of 4 default
 
-          DefaultSavePath = "/mnt/bulk/to-stream";
+          # Categories (kept in qBittorrent's categories.json, not this file) save to
+          # subfolders here, so downloads share a filesystem with the libraries for hardlinks.
+          DefaultSavePath = "/mnt/bulk/data/torrents";
+          # Torrents follow their category's folder, and a save path change moves the
+          # files instead of switching the affected torrents to manual.
+          DisableAutoTMMByDefault = false; # Default Torrent Management Mode -> Automatic
+          DisableAutoTMMTriggers = {
+            CategorySavePathChanged = false; # When Category Save Path changed -> Relocate affected torrents
+            DefaultSavePathChanged = false; # When Default Save Path changed -> Relocate affected torrents
+          };
         };
         Preferences = {
           WebUI = {
