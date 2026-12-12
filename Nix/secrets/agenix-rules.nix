@@ -43,6 +43,19 @@ in
     nixos-ct
   ];
 
+  # Tailscale OAuth client secret for unattended login of the subnet routers.
+  # Create it in the admin console: Settings -> Trust credentials -> (new) OAuth.
+  # Give the token Auth Keys (write) access with the `tag:subnet-router` tag.
+  # Then encrypt the client secret with (Nushell):
+  # "<tskey-client-...>" | nix run github:ryantm/agenix -- -e tailscale-oauth-secret.age
+  "tailscale-oauth-secret.age".publicKeys = [
+    murtadha
+    nixos-ct
+    nixos-ct-2
+  ];
+
+  # ########## ⚠️ RETIRED SERVICES ⚠️ ##########
+
   # SABnzbd login and API secrets (INI format, generate in Nushell):
   # let api_key = (openssl rand -hex 16 | str trim)
   # let nzb_key = (openssl rand -hex 16 | str trim)
@@ -57,19 +70,6 @@ in
     murtadha
     nixos-ct
   ];
-
-  # Tailscale OAuth client secret for unattended login of the subnet routers.
-  # Create it in the admin console: Settings -> Trust credentials -> (new) OAuth.
-  # Give the token Auth Keys (write) access with the `tag:subnet-router` tag.
-  # Then encrypt the client secret with (Nushell):
-  # "<tskey-client-...>" | nix run github:ryantm/agenix -- -e tailscale-oauth-secret.age
-  "tailscale-oauth-secret.age".publicKeys = [
-    murtadha
-    nixos-ct
-    nixos-ct-2
-  ];
-
-  # ########## ⚠️ RETIRED SERVICES ⚠️ ##########
 
   # Generate with (Nushell): $"PROWLARR__AUTH__APIKEY=(openssl rand -hex 16 | str trim)\n" | nix run github:ryantm/agenix -- -e prowlarr-api-key.age
   "prowlarr-api-key.age".publicKeys = [
