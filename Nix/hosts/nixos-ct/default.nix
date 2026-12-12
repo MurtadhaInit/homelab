@@ -11,7 +11,6 @@
     ../../modules/caddy.nix
     ../../modules/adguardhome.nix
     ../../modules/tailscale.nix
-    ../../modules/sonarr.nix
     ../../modules/seerr.nix
   ];
 
@@ -80,9 +79,6 @@
     caddy-cloudflare-token = {
       file = ../../secrets/caddy-cloudflare-token.age;
     };
-    sonarr-api-key = {
-      file = ../../secrets/sonarr-api-key.age;
-    };
     tailscale-oauth-secret = {
       file = ../../secrets/tailscale-oauth-secret.age;
     };
@@ -106,10 +102,6 @@
     cloudflareTokenFile = config.age.secrets.caddy-cloudflare-token.path;
   };
   homelab.adguardhome.enable = true;
-  homelab.sonarr = {
-    enable = true;
-    apiKeyFile = config.age.secrets.sonarr-api-key.path;
-  };
   homelab.seerr.enable = true;
   homelab.tailscale = {
     enable = true;
