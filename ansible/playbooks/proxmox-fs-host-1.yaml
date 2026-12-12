@@ -14,6 +14,8 @@
         opts: compress=zstd,noatime
         dump: "0"
         passno: "2"
+      # Spans the bulk SSD and the `pve/bulk2` LV on the NVMe, added by hand with
+      # `btrfs device add`. Mounting by label brings up both devices.
       - path: /mnt/bulk
         src: LABEL=bulk
         fstype: btrfs
