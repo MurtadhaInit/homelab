@@ -111,7 +111,7 @@
       become: true
       community.docker.docker_container:
         name: arcane
-        image: ghcr.io/getarcaneapp/manager:v2.17.3@sha256:2e0dc9f5ef03599181a49baf6470055d82e24d9cb15bbc62498ea642c0f882a7
+        image: ghcr.io/getarcaneapp/manager:v3.3.1@sha256:b5cb7e1428f6a17a135c89374844c307daebba3029c366625e18723c15738f84
         restart_policy: always
         # Host cgroup namespace lets Arcane reliably detect its own container ID (for self-upgrades)
         cgroupns_mode: host
