@@ -1,4 +1,4 @@
-# The existing media library, mounted by the kubelet's native NFS client.
+# The media data root, mounted by the kubelet's native NFS client.
 #
 # A PV + PVC (rather than an inline `nfs` volume) keeps the server details out of the app and
 # is also the only way to use NFS in a `restricted` namespace, which doesn't allow inline `nfs`
@@ -6,7 +6,7 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: stash-library
+  name: stash-data
 spec:
   capacity:
     storage: 1Ti # informational; NFS enforces no size
@@ -17,23 +17,23 @@ spec:
   # Reserved for this claim so no other PVC can bind it.
   claimRef:
     namespace: stash
-    name: stash-library
+    name: stash-data
   mountOptions:
     - nfsvers=4.2
   nfs:
     server: 10.20.30.40
-    path: /mnt/bulk/to-stream/stuff
+    path: /mnt/bulk/data
     readOnly: true
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: stash-library
+  name: stash-data
 spec:
   accessModes:
     - ReadOnlyMany
   storageClassName: ""
-  volumeName: stash-library
+  volumeName: stash-data
   resources:
     requests:
       storage: 1Ti
