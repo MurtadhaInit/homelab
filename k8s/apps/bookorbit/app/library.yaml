@@ -18,6 +18,9 @@ spec:
     name: bookorbit-media
   mountOptions:
     - nfsvers=4.2
+    # Don't cache "file not found": BookOrbit imports a download the moment qBittorrent finishes
+    # it, and a cached miss would hide the new file for up to a minute.
+    - lookupcache=positive
   nfs:
     server: 10.20.30.40
     path: /mnt/bulk/data
