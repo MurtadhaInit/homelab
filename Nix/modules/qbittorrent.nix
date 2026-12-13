@@ -8,8 +8,9 @@
 let
   cfg = config.homelab.qbittorrent;
 
-  # An empty save path puts a category in <DefaultSavePath>/<name>.
-  categories = lib.genAttrs [ "tv" "movies" "books" "stuff" ] (_: {
+  # An empty save path puts a category in <DefaultSavePath>/<name>. An app gets a category of its
+  # own (`<kind>-<app>`), since it treats everything in its category as its downloads.
+  categories = lib.genAttrs [ "tv" "movies" "books" "stuff" "books-bookorbit" ] (_: {
     save_path = "";
   });
 in

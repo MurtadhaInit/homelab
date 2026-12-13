@@ -1,37 +1,36 @@
-# The book library on the bulk SSD, mounted by the kubelet's native NFS client.
-# BookOrbit only supports network libraries read-only, so books are added on the
-# share itself and picked up by scheduled scans.
+# The media data root, mounted by the kubelet's native NFS client at its host path, so BookOrbit
+# and qBittorrent name every file the same. Read-write, so requests hardlink from qBittorrent's
+# downloads into the Book Dock and get filed into the library without a copy.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: bookorbit-library
+  name: bookorbit-media
 spec:
   capacity:
-    storage: 100Gi # informational; NFS enforces no size
+    storage: 1Ti # informational; NFS enforces no size
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   # Reserved for this claim so no other PVC can bind it.
   claimRef:
     namespace: bookorbit
-    name: bookorbit-library
+    name: bookorbit-media
   mountOptions:
     - nfsvers=4.2
   nfs:
     server: 10.20.30.40
-    path: /mnt/bulk/books
-    readOnly: true
+    path: /mnt/bulk/data
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: bookorbit-library
+  name: bookorbit-media
 spec:
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   storageClassName: ""
-  volumeName: bookorbit-library
+  volumeName: bookorbit-media
   resources:
     requests:
-      storage: 100Gi
+      storage: 1Ti

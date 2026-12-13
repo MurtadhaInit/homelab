@@ -66,37 +66,16 @@
       # uid=/gid=/dmask mount options, so a chown here would be redundant.
       loop: "{{ mounts | selectattr('fstype', 'equalto', 'btrfs') | list }}"
 
-      # locations for torrent downloads
-    - name: Create required directories + avoid btrfs CoW fragmentation for append-heavy writes
-      vars:
-        nocow_dirs:
-          - /mnt/bulk/To Stream
-          # TODO: Whitespace-free replacement for 'To Stream' (e.g. important for Stash lib path)
-          # To migrate remaining files into and rm the one above
-          - /mnt/bulk/to-stream
-      block:
-        - name: Create the directories
-          ansible.builtin.file:
-            path: "{{ item }}"
-            state: directory
-            mode: "0750"
-            owner: murtadha
-            group: murtadha
-          loop: "{{ nocow_dirs }}"
-        # +C must be set on the empty directory before any files land so they inherit nodatacow
-        - name: Disable copy-on-write
-          ansible.builtin.command:
-            cmd: chattr +C "{{ item }}"
-          loop: "{{ nocow_dirs }}"
-          changed_when: false
-
-    - name: Create the book library directory (BookOrbit mounts it read-only over NFS)
+    # Downloads and libraries share one filesystem, so imports hardlink instead of copying.
+    # qBittorrent creates its category folders under torrents/ itself.
+    - name: Create the media data root
       ansible.builtin.file:
-        path: /mnt/bulk/books
+        path: "/mnt/bulk/data/{{ item }}"
         state: directory
         mode: "0750"
         owner: murtadha
         group: murtadha
+      loop: ["", torrents, media, media/tv, media/movies, media/books, media/stuff]
 
     - name: Export the bulk SSD over NFS
       block:
@@ -123,9 +102,10 @@
             mode: "0755"
 
         # all_squash + anonuid/anongid maps every client (consumer) identity onto 1000:1000 (murtadha).
-        # The k8s workers (IPs from OpenTofu's vm-talos.tf) get read-only access, since
-        # their kubelets mount on behalf of any pod bound to a PV pointing here.
-        - name: Export the bulk SSD to the Ubuntu VM and the k8s workers
+        # The k8s workers (IPs from OpenTofu's vm-talos.tf) get only the media data root: their
+        # kubelets mount on behalf of any pod bound to a PV pointing here, so a PV sets readOnly
+        # unless its app has to write.
+        - name: Export the bulk pool to the Ubuntu VM, and its media data root to the k8s workers
           vars:
             k8s_workers: [10.20.30.70, 10.20.30.71]
             opts: sync,no_subtree_check,all_squash,anonuid=1000,anongid=1000
@@ -133,7 +113,8 @@
             dest: /etc/exports.d/bulk.exports
             mode: "0644"
             content: |
-              /mnt/bulk {{ hostvars['ubuntu-vm'].ansible_host }}(rw,{{ opts }}){% for ip in k8s_workers %} {{ ip }}(ro,{{ opts }}){% endfor %}
+              /mnt/bulk {{ hostvars['ubuntu-vm'].ansible_host }}(rw,{{ opts }})
+              /mnt/bulk/data{% for ip in k8s_workers %} {{ ip }}(rw,{{ opts }}){% endfor %}
           notify: Re-export the NFS filesystems
 
         - name: Enable and start the NFS server
