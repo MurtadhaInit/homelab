@@ -107,10 +107,10 @@ spec:
               mountPath: /generated
             - name: cache
               mountPath: /cache
-            # The database stores absolute file paths, so when migrating to k8s we maintained
-            # the old path to match (rather than going with /data for instance).
-            - name: library
-              mountPath: /mnt/bulk/to-stream/stuff
+            # Mounted at the host path so the absolute file paths in Stash's database match
+            # those of qBittorrent and every other app on the data root.
+            - name: data
+              mountPath: /mnt/bulk/data
               readOnly: true
           envFrom:
             - configMapRef:
@@ -149,9 +149,9 @@ spec:
             claimName: stash-generated-pvc
         - name: cache
           emptyDir: {}
-        - name: library
+        - name: data
           persistentVolumeClaim:
-            claimName: stash-library
+            claimName: stash-data
 ---
 apiVersion: v1
 kind: Service
