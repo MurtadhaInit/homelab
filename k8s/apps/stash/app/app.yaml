@@ -107,8 +107,9 @@ spec:
               mountPath: /generated
             - name: cache
               mountPath: /cache
-            # Mounted at the host path so the absolute file paths in Stash's database match
-            # those of qBittorrent and every other app on the data root.
+            # Mounted at the same host path (as is the case in every app for that data root):
+            # Stash's database stores absolute paths, so a file keeps the same path wherever
+            # Stash runs (more portable).
             - name: data
               mountPath: /mnt/bulk/data
               readOnly: true
