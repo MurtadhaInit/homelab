@@ -5,9 +5,9 @@ metadata:
 data:
   TZ: Asia/Amman
   APP_URL: https://bookorbit.k8s.murtadha.dev # used in emails and handed to Kobo devices
-  LIBRARY_BROWSE_ROOT: /books # hides the rest of the container's filesystem in the folder picker
+  BOOK_DOCK_PATH: /mnt/bulk/data/book-dock # beside the downloads, so imports can hardlink
 ---
-# Covers, upload staging, and other app state; the books themselves live on the NFS library.
+# Covers, upload staging, and other app state; the books and the Book Dock live on the NFS data root.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -82,9 +82,8 @@ spec:
               readOnly: true
             - name: data
               mountPath: /data
-            - name: library
-              mountPath: /books
-              readOnly: true
+            - name: media
+              mountPath: /mnt/bulk/data
             - name: tmp
               mountPath: /tmp
           # Database migrations run before the server starts listening.
@@ -116,9 +115,9 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: bookorbit-data
-        - name: library
+        - name: media
           persistentVolumeClaim:
-            claimName: bookorbit-library
+            claimName: bookorbit-media
         - name: tmp
           emptyDir: {}
         - name: db-credentials

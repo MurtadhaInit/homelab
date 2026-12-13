@@ -1,6 +1,6 @@
 # Only the gateway reaches BookOrbit. Egress covers its database, Prowlarr (book requests),
-# and the public internet (metadata providers, Kobo store, reading-sync services), but not
-# the LAN or tailnet.
+# qBittorrent's web API on nixos-ct (downloads), and the public internet (metadata providers,
+# Kobo store, reading-sync services), but not the rest of the LAN or the tailnet.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -39,6 +39,12 @@ spec:
       toPorts:
         - ports:
             - port: http
+              protocol: TCP
+    - toCIDR:
+        - 10.20.30.50/32
+      toPorts:
+        - ports:
+            - port: "9080"
               protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0

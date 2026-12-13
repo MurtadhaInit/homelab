@@ -5,12 +5,19 @@ libraries: no copies, no path mappings, and a BookOrbit that can write its libra
 
 ```
 /mnt/bulk/data/
-├── torrents/{tv,movies,books,to-stream}   ← qBittorrent, one folder per category
-└── media/{tv,movies,books}                ← libraries (Jellyfin, BookOrbit, later Sonarr)
+├── torrents/{tv,movies,books,stuff}       ← what qBittorrent tracks, one folder per category
+└── media/{tv,movies,books,stuff}          ← kept files that aren't seeding; later Sonarr's imports
 ```
 
-Until Sonarr returns, nothing hardlinks TV or movies into `media/`, so Jellyfin reads
-`torrents/{tv,movies}` directly.
+Each library reads both halves of its kind (e.g. Jellyfin TV: `torrents/tv` and
+`media/tv`). `tv`, `movies` and `stuff` hold manual downloads; Sonarr will get its own
+category (e.g. `tv-sonarr`) so it never imports those. Anime folds into `tv`.
+
+Manual TV torrents stay in Manual mode, saved to `torrents/tv/<Show>/Season NN`: Jellyfin
+needs a folder per show, and Automatic mode would drop single-file torrents loose into
+`torrents/tv`. Movies, stuff and books are Automatic (BookOrbit makes each loose file its
+own book). Torrents added by an app (Sonarr, BookOrbit) are Automatic too, in their own
+category (`tv-sonarr`, `books-bookorbit`), and the app files them into `media/`.
 
 ## Checklist
 
@@ -33,27 +40,60 @@ Until Sonarr returns, nothing hardlinks TV or movies into `media/`, so Jellyfin 
 2. [x] Claude: qBittorrent Nix change: default save path `/mnt/bulk/data/torrents`,
        Automatic Torrent Management by default with relocation on save path changes,
        port pinned to 45586 and opened on TCP and UDP.
-   [ ] You: commit and deploy. qBittorrent restarts (the torrents resume).
-   [ ] You, UniFi: forward TCP+UDP 45586 to `10.20.30.50`, unless UPnP is on.
-3. [ ] You, in the qBittorrent web UI: create categories `tv`, `movies`, `books`,
-       `to-stream` (empty save paths, so each lands in `torrents/<name>`).
-4. [ ] You: stop Jellyfin. For each group of torrents on bulk or `/mnt/media`: select
-       them, set the category, then turn on "Automatic Torrent Management" for them
-       (right-click). Existing torrents are Manual, so only the second step makes
-       qBittorrent move their files: instant on bulk, a copy for the 97G on
-       `/mnt/media`. Torrents on the USB HDD stay Manual and don't move.
-5. [ ] You: `mv` what isn't a torrent: `/mnt/bulk/books` → `data/media/books`, and
-       anything left in `To Stream`/`to-stream` that qBittorrent doesn't track.
-6. [ ] You: repoint Jellyfin's libraries and start it. Watched status may reset for
-       moved items. The Movies library today points at
-       `/mnt/usb-hdd/To Stream/Movies`, `/mnt/bulk/To Stream/Movies`,
-       `/mnt/bulk/to-stream/movies` and `/mnt/media/to-stream/movies`.
-7. [ ] Storage round 2 (optional, once `/mnt/media/to-stream` is empty): section 4
-       below.
-8. [ ] Claude: NFS-export `/mnt/bulk/data` read-write to the workers; BookOrbit mounts
-       it at the same path, with the Book Dock and a writable books library inside,
-       network access to qBittorrent, and qBittorrent as its download client
-       (category `books`, hardlinks on).
+   [x] You: commit and deploy.
+   [x] You: forward TCP+UDP 45586 on the ONT (to the UniFi gateway) and in UniFi (to
+       `10.20.30.50`). Port test: open. Risks and mitigations: `plans/qbittorrent-exposure.md`.
+3. [x] Claude: declare the categories `tv`, `movies`, `books`, `stuff` in Nix (written to
+       `categories.json` on every start; empty save paths, so each is `torrents/<name>`).
+   [x] You: commit and deploy, then check the categories show in the web UI.
+4. [x] You: stop Jellyfin; move the torrents on bulk and `/mnt/media` into categories.
+       Movies, stuff: set the category, then Automatic Torrent Management. TV, books:
+       set the category, then Set location to their show/season or book folder (stays
+       Manual). Torrents on the USB HDD stay Manual and don't move.
+5. [x] You: `mv` what qBittorrent doesn't track into `data/media` (one show's
+       move crosses filesystems, so it's a 78G copy):
+       ```bash
+       prox# install -d -o murtadha -g murtadha -m 775 /mnt/bulk/data/media/stuff "/mnt/bulk/data/media/tv/<Show A>"
+       prox# mv "/mnt/media/to-stream/tv/<Show B>" "/mnt/bulk/to-stream/tv/<Show C>" "/mnt/bulk/To Stream/Shows/<Show D>" /mnt/bulk/data/media/tv/
+       prox# mv "/mnt/bulk/To Stream/Shows/<Show A season folder>" "/mnt/bulk/data/media/tv/<Show A>/Season 06"
+       prox# rm /mnt/bulk/to-stream/stuff/.DS_Store
+       prox# mv /mnt/bulk/to-stream/stuff/* /mnt/bulk/data/media/stuff/
+       prox# mv /mnt/bulk/books/* /mnt/bulk/data/media/books/
+       prox# rmdir /mnt/media/to-stream/tv /mnt/media/to-stream /mnt/bulk/to-stream/tv "/mnt/bulk/To Stream/Shows" "/mnt/bulk/To Stream" /mnt/bulk/books /mnt/bulk/to-stream/stuff /mnt/bulk/to-stream
+       ```
+6. [x] Claude: repoint Stash (`k8s/apps/stash`) to `/mnt/bulk/data`, mounted at the same
+       path. The PV's NFS path is immutable, so the PV and PVC are renamed
+       (`stash-library` → `stash-data`) and Flux prunes the old pair.
+   [x] You: commit and push (or reconcile `stash`). Then in Stash, Settings → Library:
+       replace the old path with `/mnt/bulk/data/torrents/stuff` and
+       `/mnt/bulk/data/media/stuff`, then Scan. Scan before any Clean: a scan matches
+       moved files by fingerprint and keeps their scenes, a clean deletes the scenes of
+       missing files.
+7. [x] You: repoint Jellyfin's libraries and start it: TV → `data/torrents/tv` +
+       `data/media/tv`, Movies → `data/torrents/movies` + `data/media/movies`, plus the
+       USB HDD folders. Watched status usually survives for items matched to TMDB/TVDB.
+       The Movies library today points at `/mnt/usb-hdd/To Stream/Movies`,
+       `/mnt/bulk/To Stream/Movies`, `/mnt/bulk/to-stream/movies` and
+       `/mnt/media/to-stream/movies`.
+8. [ ] Storage round 2 (optional; `/mnt/media/to-stream` is now empty): section 4 below.
+9. [x] Claude: the data tree in the playbook (legacy dirs dropped, no `chattr +C`, so
+       downloads keep checksums and compression); `/mnt/bulk/data` exported read-write to
+       the workers in place of `/mnt/bulk` read-only; category `books-bookorbit`;
+       BookOrbit mounts the data root at its host path (PV renamed to `bookorbit-media`),
+       Book Dock at `/mnt/bulk/data/book-dock`, egress to qBittorrent; docs.
+   [ ] You, in order:
+       1. Run `ansible/playbooks/proxmox-fs-host-1.yaml` (re-exports NFS).
+       2. Deploy nixos-ct (the new category).
+       3. Commit and push BookOrbit.
+       4. In BookOrbit's existing library: add `/mnt/bulk/data/media/books`, turn off
+          **Read-only library**, keep `/books` for now. Create a library **Seeding books**
+          on `/mnt/bulk/data/torrents/books` with **Read-only library** on. Scan both.
+          BookOrbit matches moved files by hash, so books keep their progress.
+       5. Once no book shows as missing, remove `/books` from the library. Removing a
+          folder deletes the books still filed under it, so not before.
+       6. Add qBittorrent as the download client (`docs/media.md`) and run its hardlink test.
+   [ ] Claude, after 5: set `LIBRARY_BROWSE_ROOT: /mnt/bulk/data`. It's unset until then,
+       because BookOrbit refuses to save a library whose folders (`/books`) sit outside it.
 
 **Watch**
 
@@ -62,8 +102,6 @@ Until Sonarr returns, nothing hardlinks TV or movies into `media/`, so Jellyfin 
 
 **Later**
 
-- Codify the `data/` tree in `ansible/playbooks/proxmox-fs-host-1.yaml` and drop the
-  legacy `To Stream`/`to-stream` directories once they're empty.
 - qbit_manage to clean up torrents whose library copy is gone.
 - qBittorrent and Sonarr into the cluster (LoadBalancer IP and a port forward for
   peers). Seerr has no backend until then.
@@ -95,7 +133,7 @@ failure of the bulk pool can't touch it.
 | bulk | 932G | ~1.09T | ~1.15T |
 
 Round 2 can only happen after `media/to-stream` (97G) has moved into
-`bulk/data/torrents` through qBittorrent.
+`bulk/data`.
 
 **Cost:** with data stored `single`, bulk needs both the SATA SSD and the NVMe. Losing
 either loses the files whose data sat on it. Metadata goes `raid1` so the
