@@ -45,18 +45,10 @@ spec:
         kubeApiserverBurnrate: false
         kubeApiserverSlos: false
 
+    # Nothing receives alerts yet (the chart's default config routes them all to `null`).
+    # Prometheus still evaluates the rules, so firing alerts show in its UI and Grafana.
     alertmanager:
-      enabled: true
-      alertmanagerSpec:
-        retention: 120h
-        storage:
-          volumeClaimTemplate:
-            spec:
-              storageClassName: longhorn
-              accessModes: [ReadWriteOnce]
-              resources:
-                requests:
-                  storage: 1Gi
+      enabled: false
 
     grafana:
       enabled: true
@@ -103,7 +95,7 @@ spec:
         requests:
           cpu: 5m
           memory: 32Mi
-      # The config-reloader sidecar injected into Prometheus and Alertmanager
+      # The config-reloader sidecar injected into Prometheus
       prometheusConfigReloader:
         resources:
           requests:
