@@ -109,7 +109,7 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 384Mi
+              memory: 1Gi # idles around 250Mi, but scanning large audiobooks has peaked near 1.75Gi
             limits:
               memory: 2Gi
       volumes:
