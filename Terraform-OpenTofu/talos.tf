@@ -109,6 +109,32 @@ data "talos_machine_configuration" "worker" {
         minSize = "1GiB"
         grow    = true
       }
+    }),
+
+    # The OS, kubelet, and containerd use ~750Mi on a worker, twice Talos's default 384Mi
+    # reservation, which lets a pod memory spike exhaust the whole node (global OOM kills,
+    # node NotReady). Reserving enough makes pods hit their shared cgroup ceiling first, and
+    # the higher eviction threshold lets the kubelet evict the pod furthest over its request
+    # before even that.
+    # Both maps replace the defaults whole, so the untouched Talos/kubelet values are repeated.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeletConfig"
+      config = {
+        systemReserved = {
+          cpu                 = "50m"
+          memory              = "1Gi"
+          "ephemeral-storage" = "256Mi"
+          pid                 = "100"
+        }
+        evictionHard = {
+          "memory.available"   = "500Mi"
+          "nodefs.available"   = "10%"
+          "nodefs.inodesFree"  = "5%"
+          "imagefs.available"  = "15%"
+          "imagefs.inodesFree" = "5%"
+        }
+      }
     })
   ]
 }
