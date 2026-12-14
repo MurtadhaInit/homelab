@@ -114,7 +114,7 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 512Mi
+              memory: 320Mi
             limits:
               memory: 1Gi # shared by the web server and the crawl/inference workers
       volumes:
