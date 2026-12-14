@@ -6,6 +6,7 @@ data:
   TZ: Asia/Amman
   APP_URL: https://bookorbit.k8s.murtadha.dev # used in emails and handed to Kobo devices
   BOOK_DOCK_PATH: /mnt/bulk/data/book-dock # beside the downloads, so imports can hardlink
+  LIBRARY_BROWSE_ROOT: /mnt/bulk/data # library folders can't be picked outside the data root
 ---
 # Covers, upload staging, and other app state; the books and the Book Dock live on the NFS data root.
 apiVersion: v1
