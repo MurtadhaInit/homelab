@@ -54,8 +54,9 @@ spec:
             - 192.168.0.0/16
             - 100.64.0.0/10
 ---
-# DB instances talk to BookOrbit, each other (replication), the operator (status checks on
-# 8000), Prometheus (metrics), and the Kubernetes API (their instance manager).
+# DB instances talk to BookOrbit, each other (replication, and the liveness check on 8000 that
+# confirms they can still reach their peers), the operator (status checks on 8000), Prometheus
+# (metrics), and the Kubernetes API (their instance manager).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -77,6 +78,8 @@ spec:
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: cnpg-system
+        - matchLabels:
+            cnpg.io/cluster: bookorbit-db
       toPorts:
         - ports:
             - port: "8000"
@@ -104,6 +107,8 @@ spec:
       toPorts:
         - ports:
             - port: "5432"
+              protocol: TCP
+            - port: "8000"
               protocol: TCP
     - toEntities:
         - kube-apiserver
