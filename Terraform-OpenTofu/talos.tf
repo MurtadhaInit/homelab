@@ -252,8 +252,9 @@ resource "helm_release" "cilium" {
     # immediately instead of lingering until the next restart.
     rollOutCiliumPods = true
 
-    # Requests track typical (1-day average) usage so the scheduler accounts for these pods.
-    resources = { requests = { cpu = "75m", memory = "192Mi" } }
+    # Requests track observed usage so the scheduler accounts for these pods (the agent's
+    # memory: ~7-day p95 on the workers, its busiest nodes).
+    resources = { requests = { cpu = "75m", memory = "320Mi" } }
 
     operator = {
       rollOutPods = true
