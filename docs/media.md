@@ -22,14 +22,19 @@ We can then restore from a backup or set the app up from scratch.
 
 ## Books
 
-1. Add Prowlarr in BookOrbit (Settings -> Requests):
+1. <details>
+   <summary>Add Prowlarr in BookOrbit (Settings -> Requests)</summary>
+
    - Base URL: `http://prowlarr.prowlarr.svc.cluster.local:9696`
    - Grab the Prowlarr API key from its UI or from the SOPS YAML secret.
    - Allow private addresses ☑️.
    - Enable newly discovered sources ☑️ so that newly added indexers join searches straight away (and then disable unwanted ones manually).
    - Retry without category filters ❌.
    - Use Prowlarr seed limits ☑️ so each indexer's seed ratio and seed time are sent from Prowlarr to qBittorrent with each grab.
-2. Add qBittorrent as the download client:
+   </details>
+2. <details>
+   <summary>Add qBittorrent as the download client</summary>
+
    - URL: `http://10.20.30.50:9080`. Use the web UI login credentials.
    - Category: `books-bookorbit` (declared in the `qbittorrent.nix` module). BookOrbit treats
      everything in its category as its own, so manual book downloads use `books`.
@@ -37,18 +42,28 @@ We can then restore from a backup or set the app up from scratch.
    - Allow private addresses ☑️.
    - Path mapping `/mnt/bulk/data/torrents/books-bookorbit` -> the same path: both apps mount the
      data root at the same path, so nothing needs translating. The mapping is there because BookOrbit only imports from mapped directories. The hardlink test needs the folder, which qBittorrent creates on its first download.
-3. Create two libraries: the first (e.g. **Books**) at `/mnt/bulk/data/media/books` and is writable;
-   requests are filed here. The second (e.g. **Seeding Books**) at `/mnt/bulk/data/torrents/books` and with **Read-only library** checked; metadata write replaces the file at its path, which would corrupt the torrent.
+   </details>
+3. <details>
+   <summary>Create two libraries</summary>
+
+   - The first (e.g. **Books**) at `/mnt/bulk/data/media/books` and is writable; requests are filed here.
+   - The second (e.g. **Seeding Books**) at `/mnt/bulk/data/torrents/books` and with **Read-only library** checked; metadata write replaces the file at its path, which would corrupt the torrent.
+   </details>
 
 ## TV
 
-1. Add Sonarr to Prowlarr: Prowlarr Settings -> Apps -> Sonarr:
+1. <details>
+   <summary>Add Sonarr to Prowlarr (Prowlarr Settings -> Apps -> Sonarr)</summary>
+
    - Sync Level: Full Sync so Prowlarr not only pushes its indexers into Sonarr but also overwrite
      whatever was added in there (keep Sonarr's indexers fully in sync *and* remain authoritative).
    - Prowlarr Server: `http://prowlarr.prowlarr.svc.cluster.local:9696`
    - Sonarr Server: `http://sonarr.sonarr.svc.cluster.local:8989`
    - API key: from Sonarr's UI or its SOPS YAML secret.
-1. Add qBittorrent as the download client in Sonarr (Sonarr Settings -> Download Clients):
+   </details>
+1. <details>
+   <summary>Add qBittorrent as the download client in Sonarr (Sonarr Settings -> Download Clients)</summary>
+
    - Host `10.20.30.50`, port `9080`, with the web UI login credentials.
    - Category: `tv-sonarr` (declared in the `qbittorrent.nix` module). Sonarr treats everything
      in its category as its own, so manual TV downloads stay in `tv`.
@@ -59,7 +74,10 @@ We can then restore from a backup or set the app up from scratch.
      - Without these limits torrents seed forever -> they are never stopped -> hence never deleted.
      - This doesn't free disk space: with hardlinks, removing the files associated with a torrent
        still leaves a copy of those files in `media/tv` (only when both *names* of the files are removed the files get removed).
-1. Sonarr -> Settings -> Media Management (show advanced settings):
+   </details>
+1. <details>
+   <summary>Sonarr -> Settings -> Media Management (show advanced settings)</summary>
+
    - Rename Episodes ☑️ (which only touches the library copy in `media/tv`).
      - Putting quality and release group in the name also lets Sonarr identify files again if it
        ever needs to rebuild the library.
@@ -73,8 +91,11 @@ We can then restore from a backup or set the app up from scratch.
    - Unmonitor Deleted Episodes ☑️ so that deleting an episode for example after watching it makes
      Sonarr treats it as unwanted rather than missing (and re-downloaded).
    - Root folder: `/mnt/bulk/data/media/tv`. Imports hardlink from `torrents/tv-sonarr`.
-1. Add Jellyfin so it rescans a show right after a Sonarr import: Sonarr Settings -> Connect ->
-   Emby / Jellyfin:
+   </details>
+1. <details>
+   <summary>Add Jellyfin so it rescans a show right after a Sonarr import (Sonarr Settings -> Connect -> Emby / Jellyfin)</summary>
+
    - Host `10.20.30.50`, port `8096`.
    - API key: create one in Jellyfin (Dashboard -> API Keys).
    - Update Library ☑️.
+   </details>
