@@ -6,7 +6,7 @@
 
 ## Creating the login on a fresh volume
 
-The Prowlarr and Sonarr manifests force Forms auth, so the apps skip their first-run prompt to create the login and instead show a login page no credentials work on. So we create the user once with the API key (Nushell, repo root):
+The Prowlarr and Sonarr manifests force Forms auth, so the apps skip their first-run prompt to create the login and instead show a login page no credentials work on. We create the user once with the API key (Nushell, repo root):
 
 ```nu
 let app = "prowlarr"   # or "sonarr"
@@ -21,8 +21,6 @@ http put -t application/json -H {X-Api-Key: $key} $"($url)/($config.id)" $config
 We can then restore from a backup or set the app up from scratch.
 
 ## Books
-
-BookOrbit -> Prowlarr & qBittorrent
 
 1. Add Prowlarr in BookOrbit (Settings -> Requests):
    - Base URL: `http://prowlarr.prowlarr.svc.cluster.local:9696`
@@ -42,3 +40,41 @@ BookOrbit -> Prowlarr & qBittorrent
 3. Create two libraries: the first (e.g. **Books**) at `/mnt/bulk/data/media/books` and is writable;
    requests are filed here. The second (e.g. **Seeding Books**) at `/mnt/bulk/data/torrents/books` and with **Read-only library** checked; metadata write replaces the file at its path, which would corrupt the torrent.
 
+## TV
+
+1. Add Sonarr to Prowlarr: Prowlarr Settings -> Apps -> Sonarr:
+   - Sync Level: Full Sync so Prowlarr not only pushes its indexers into Sonarr but also overwrite
+     whatever was added in there (keep Sonarr's indexers fully in sync *and* remain authoritative).
+   - Prowlarr Server: `http://prowlarr.prowlarr.svc.cluster.local:9696`
+   - Sonarr Server: `http://sonarr.sonarr.svc.cluster.local:8989`
+   - API key: from Sonarr's UI or its SOPS YAML secret.
+1. Add qBittorrent as the download client in Sonarr (Sonarr Settings -> Download Clients):
+   - Host `10.20.30.50`, port `9080`, with the web UI login credentials.
+   - Category: `tv-sonarr` (declared in the `qbittorrent.nix` module). Sonarr treats everything
+     in its category as its own, so manual TV downloads stay in `tv`.
+   - Remove Completed ☑️ since Sonarr doesn't actually remove a torrent at import but instead it
+     waits until the torrent has reached its seeding limits (if they exist) and qBittorrent has stopped it; only then it removes the torrent and its files.
+     - We can set these limits on indexers in Prowlarr which in turn syncs them to Sonarr which
+       applies them to each torrent it adds.
+     - Without these limits torrents seed forever -> they are never stopped -> hence never deleted.
+     - This doesn't free disk space: with hardlinks, removing the files associated with a torrent
+       still leaves a copy of those files in `media/tv` (only when both *names* of the files are removed the files get removed).
+1. Sonarr -> Settings -> Media Management (show advanced settings):
+   - Rename Episodes ☑️ (which only touches the library copy in `media/tv`).
+     - Putting quality and release group in the name also lets Sonarr identify files again if it
+       ever needs to rebuild the library.
+   - Standard Episode Format: `{Series TitleYear} - S{season:00}E{episode:00} - {Episode CleanTitle} [{Quality Full}]{[MediaInfo VideoCodec]}{-Release Group}`.
+   - Series Folder Format: `{Series TitleYear} [tvdbid-{TvdbId}]`.
+     - Jellyfin reads the `[tvdbid-…]` tag and matches the show exactly instead of guessing from the
+       title.
+   - Delete Empty Folders ☑️.
+   - Use Hardlinks instead of Copy ☑️.
+   - Import Extra Files: `srt,ass`, so subtitles that come with a release land next to the episode.
+   - Unmonitor Deleted Episodes ☑️ so that deleting an episode for example after watching it makes
+     Sonarr treats it as unwanted rather than missing (and re-downloaded).
+   - Root folder: `/mnt/bulk/data/media/tv`. Imports hardlink from `torrents/tv-sonarr`.
+1. Add Jellyfin so it rescans a show right after a Sonarr import: Sonarr Settings -> Connect ->
+   Emby / Jellyfin:
+   - Host `10.20.30.50`, port `8096`.
+   - API key: create one in Jellyfin (Dashboard -> API Keys).
+   - Update Library ☑️.
