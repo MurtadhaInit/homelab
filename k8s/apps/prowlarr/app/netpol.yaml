@@ -1,5 +1,6 @@
-# Reached by the gateway and by BookOrbit.
-# Egress covers the indexers on the public internet, but not the LAN or tailnet.
+# Reached by the gateway, BookOrbit, and Sonarr.
+# Egress covers Sonarr (indexer sync) and the indexers on the public internet, but not the LAN or
+# tailnet.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -19,6 +20,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: bookorbit
             app: bookorbit
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sonarr
+            app: sonarr
       toPorts:
         - ports:
             - port: http
@@ -32,6 +36,14 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sonarr
+            app: sonarr
+      toPorts:
+        - ports:
+            - port: http
+              protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0
           except:

@@ -1,7 +1,7 @@
 # One media data root on `/mnt/bulk/data`
 
 Move every download and library onto one filesystem so downloads hardlink into
-libraries: no copies, no path mappings, and a BookOrbit that can write its library.
+libraries: no copies, no path translation, and a BookOrbit that can write its library.
 
 ```
 /mnt/bulk/data/
@@ -81,7 +81,7 @@ category (`tv-sonarr`, `books-bookorbit`), and the app files them into `media/`.
        the workers in place of `/mnt/bulk` read-only; category `books-bookorbit`;
        BookOrbit mounts the data root at its host path (PV renamed to `bookorbit-media`),
        Book Dock at `/mnt/bulk/data/book-dock`, egress to qBittorrent; docs.
-   [ ] You, in order:
+   [x] You, in order:
        1. Run `ansible/playbooks/proxmox-fs-host-1.yaml` (re-exports NFS).
        2. Deploy nixos-ct (the new category).
        3. Commit and push BookOrbit.
@@ -92,19 +92,20 @@ category (`tv-sonarr`, `books-bookorbit`), and the app files them into `media/`.
        5. Once no book shows as missing, remove `/books` from the library. Removing a
           folder deletes the books still filed under it, so not before.
        6. Add qBittorrent as the download client (`docs/media.md`) and run its hardlink test.
-   [ ] Claude, after 5: set `LIBRARY_BROWSE_ROOT: /mnt/bulk/data`. It's unset until then,
-       because BookOrbit refuses to save a library whose folders (`/books`) sit outside it.
+   [x] Claude, after 5: set `LIBRARY_BROWSE_ROOT: /mnt/bulk/data`.
+   [ ] You: commit and push.
 
 **Watch**
 
-- [ ] `/mnt/bulk` mounts after the next planned reboot of `prox`.
-- [ ] `Metadata,RAID1` headroom in `btrfs filesystem usage /mnt/bulk` (see section 3).
+- [x] `/mnt/bulk` mounts after the next planned reboot of `prox` (verified after the
+      Proxmox 9.3 upgrade).
+- [x] `Metadata,RAID1` headroom in `btrfs filesystem usage /mnt/bulk` (see section 3).
 
 **Later**
 
 - qbit_manage to clean up torrents whose library copy is gone.
-- qBittorrent and Sonarr into the cluster (LoadBalancer IP and a port forward for
-  peers). Seerr has no backend until then.
+- [x] Sonarr into the cluster (`k8s/apps/sonarr`, category `tv-sonarr`).
+- qBittorrent into the cluster (LoadBalancer IP and a port forward for peers).
 - Real backups: restic or Kopia with an off-site copy, and Syncthing file
   versioning on `documents`.
 - prox2's spare space: bigger Longhorn disks on both workers, or a backup target.

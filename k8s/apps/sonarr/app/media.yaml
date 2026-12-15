@@ -1,0 +1,39 @@
+# The media data root, mounted at its host path so Sonarr and qBittorrent name every file the
+# same (no remote path mappings). Read-write, so imports hardlink from qBittorrent's downloads in
+# torrents/ into the library in media/tv without a copy.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: sonarr-media
+spec:
+  capacity:
+    storage: 1Ti # informational; NFS enforces no size
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  # Reserved for this claim so no other PVC can bind it.
+  claimRef:
+    namespace: sonarr
+    name: sonarr-media
+  mountOptions:
+    - nfsvers=4.2
+    # Don't cache "file not found": Sonarr imports a download the moment qBittorrent reports it
+    # finished, and a cached miss would hide the new file for up to a minute.
+    - lookupcache=positive
+  nfs:
+    server: 10.20.30.40
+    path: /mnt/bulk/data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sonarr-media
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: sonarr-media
+  resources:
+    requests:
+      storage: 1Ti

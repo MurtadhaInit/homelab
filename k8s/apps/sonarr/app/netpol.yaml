@@ -1,0 +1,59 @@
+# Reached by the gateway and by Prowlarr (which pushes its indexers into Sonarr).
+# Egress covers Prowlarr (searches go through its indexer proxy), qBittorrent's web API and
+# Jellyfin on nixos-ct (downloads, library refreshes after imports), and the public internet
+# (metadata), but not the rest of the LAN or the tailnet.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sonarr
+spec:
+  endpointSelector:
+    matchLabels:
+      app: sonarr
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: http
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prowlarr
+            app: prowlarr
+      toPorts:
+        - ports:
+            - port: http
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prowlarr
+            app: prowlarr
+      toPorts:
+        - ports:
+            - port: http
+              protocol: TCP
+    - toCIDR:
+        - 10.20.30.50/32
+      toPorts:
+        - ports:
+            - port: "9080"
+              protocol: TCP
+            - port: "8096"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10

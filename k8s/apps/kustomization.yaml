@@ -10,3 +10,4 @@ resources:
   - ./hermes/ks.yaml
   - ./bookorbit/ks.yaml
   - ./prowlarr/ks.yaml
+  - ./sonarr/ks.yaml
