@@ -62,10 +62,12 @@ Cloudflare R2
 
 Password manager
 ├── age private key
-└── OpenTofu state passphrase
+├── OpenTofu state passphrase
+└── Longhorn volume encryption passphrase
 
 k8s cluster
 ├── CronJob talos-backup (every 6h) → homelab-etcd-backups
+├── StorageClass longhorn-crypto (LUKS) for every backed-up volume
 ├── Longhorn backup target → homelab-longhorn-backups
 │     └── RecurringJob "daily" (opt-in group via PVC labels)
 └── PrometheusRule: backup failed / backup stale
@@ -178,6 +180,45 @@ Retention is the bucket's lifecycle rule. talos-backup doesn't prune.
 
 ### 4. Longhorn backups
 
+**Encrypt the backed-up volumes first.** A Longhorn backup is only encrypted if
+its volume is, and these volumes hold plaintext credentials (app databases with
+logins, API keys, indexer accounts). Without this, the Longhorn bucket would be
+the only one whose data leaves the cluster unencrypted.
+
+Add a `longhorn-crypto` StorageClass next to the default one. A single key for
+every volume matches the one-age-key approach; Longhorn also supports a Secret
+per PVC (`${pvc.name}` / `${pvc.namespace}` placeholders) if that ever matters.
+
+```yaml
+kind: StorageClass
+apiVersion: storage.k8s.io/v1
+metadata:
+  name: longhorn-crypto
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+parameters:
+  numberOfReplicas: "2"
+  encrypted: "true"
+  # Node-side refs only: provisioner-secret-* makes provisioning fail
+  csi.storage.k8s.io/node-publish-secret-name: longhorn-crypto
+  csi.storage.k8s.io/node-publish-secret-namespace: longhorn-system
+  csi.storage.k8s.io/node-stage-secret-name: longhorn-crypto
+  csi.storage.k8s.io/node-stage-secret-namespace: longhorn-system
+  csi.storage.k8s.io/node-expand-secret-name: longhorn-crypto
+  csi.storage.k8s.io/node-expand-secret-namespace: longhorn-system
+```
+
+`longhorn-crypto.sops.yaml` (in `longhorn-system`) holds `CRYPTO_KEY_VALUE` (a
+random passphrase) and `CRYPTO_KEY_PROVIDER: secret`; the cipher and PBKDF
+defaults (LUKS2, `aes-xts-plain64`, `argon2i`) are fine. The passphrase also goes
+in the password manager (step 6): without it, every volume backup is unreadable.
+
+An existing volume can't be converted in place, and a PVC's `storageClassName`
+is immutable. For each volume to back up: scale the app to 0, create a new PVC
+on `longhorn-crypto`, copy the data across with a one-off pod mounting both
+(`cp -a`), point the manifest at the new PVC, then delete the old one. New apps
+whose volumes will be backed up use `longhorn-crypto` from the start.
+
 **Backup target.** Add to the Longhorn HelmRelease values:
 
 ```yaml
@@ -240,8 +281,10 @@ The Prometheus rule selectors are already unrestricted
 
 ### 6. Key custody
 
-Put the age private key (`~/.ssh/keys/sops-age.txt`) and the state passphrase
-in the password manager. With those two items plus R2 access, the cluster can be
+Put the age private key (`~/.ssh/keys/sops-age.txt`), the state passphrase and
+the Longhorn encryption passphrase in the password manager. The last one is also
+in the repo under SOPS, but keeping it separately means a lost age key doesn't
+also lose every volume backup. With these plus R2 access, the cluster can be
 recovered from any machine.
 
 ### 7. Disaster-recovery runbook and restore drill
@@ -252,7 +295,9 @@ Write `docs/disaster-recovery.md` covering:
 2. **`etcd`:** download the latest snapshot, `age -d` it, recreate the
    control plane with the same secrets, then
    `talosctl bootstrap --recover-from=./db.snapshot`.
-3. **Volumes:** restore Longhorn backups into new volumes and rebind the PVCs.
+3. **Volumes:** recreate the `longhorn-crypto` Secret and StorageClass first (Flux
+   does this once the age key is back), then restore Longhorn backups into new
+   volumes and rebind the PVCs. Restored PVs need the same node-side Secret refs.
 
 Drill it at least once before trusting it:
 
@@ -280,15 +325,17 @@ add about 30–60 GB and push the total over the free tier, which is one more re
 
 ## Order of Operations
 
-1. Save the age key and a new state passphrase in the password manager.
+1. Save the age key, a new state passphrase and a new Longhorn encryption
+   passphrase in the password manager.
 2. Create the buckets, lifecycle rule and scoped tokens (step 1).
 3. Migrate the state to R2 with encryption (step 2). Confirm `tofu plan` is
    clean, then enforce encryption.
 4. Apply the Talos patch (`just deploy-apply`), then ship talos-backup (step 3).
    Trigger a manual run (`kubectl create job --from=cronjob/talos-backup`) and
    check an encrypted object lands in R2.
-5. Set up the Longhorn backup target and `RecurringJob`, then label the PVCs (step 4).
-   Run a manual backup of one volume from the UI first.
+5. Add the `longhorn-crypto` StorageClass and migrate the volumes to back up onto it
+   (step 4). Then set up the Longhorn backup target and `RecurringJob`, and label the
+   PVCs. Run a manual backup of one volume from the UI first.
 6. Add the alerts (step 5). Check they fire by temporarily suspending the CronJob.
 7. Write the runbook and run both drills (step 7).
 8. Docs: add a `docs/decisions.md` entry and a README section on backups, and
@@ -303,6 +350,11 @@ add about 30–60 GB and push the total over the free tier, which is one more re
   can't be rolled back from the bucket. Options: accept it (the state is small
   and fully reproducible except for secrets), or have the `deploy-apply` recipe pull a
   dated copy of the state before each apply.
+- **Longhorn volume encryption on Talos:** Longhorn needs `dm_crypt` and
+  `cryptsetup` on every worker. Talos' kernel has `dm_crypt` (it uses it for its own
+  disk encryption), but there's no `cryptsetup` on the host and none of the current
+  extensions provide it. Check whether Longhorn runs it from its own image or needs
+  the host binary, with a throwaway encrypted PVC before migrating anything.
 - **Longhorn with region `auto`:** confirm Longhorn accepts `@auto` in the
   backup target URL with R2. Fall back to `@us-east-1` (R2 treats it as an alias) if not.
 - **`etcd` snapshot size:** check the DB size (`talosctl -n 10.20.30.60 etcd status`)
