@@ -168,7 +168,7 @@
       become: true
       community.docker.docker_container:
         name: dozzle
-        image: amir20/dozzle:v11.4.2@sha256:08cd5230e21e364241f3dcf26191f293166f7835654eb7e41168b9c685f0947b
+        image: amir20/dozzle:v11.6.3@sha256:c72706ef053551396484a067536a9784a1815e80f061c7e57aecdb366932a712
         restart_policy: always
         published_ports:
           - "{{ ansible_host }}:8080:8080"
