@@ -261,7 +261,7 @@ metadata:
 
 | Back up | Skip (expendable or regenerable) |
 |---|---|
-| `karakeep-data-pvc`, `stash-config-pvc`, `qui-config-pvc`, `uptime-kuma-data-pvc`, `executor-data-pvc`, `e-store/data-mysql-0` | Prometheus TSDB (~85% of all data, rewritten during compaction, so every incremental backup is close to a full one), Alertmanager, Grafana (dashboards come from Git), `karakeep-meilisearch-pvc` (rebuildable, see `docs/karakeep.md`), `stash-generated-pvc` |
+| `karakeep-data-pvc`, `stash-config-pvc`, `qui-config-pvc`, `uptime-kuma-data-pvc`, `executor-data-pvc`, `e-store/data-mysql-0`, `prowlarr-config`, `sonarr-config`, `bookorbit-data` | Prometheus TSDB (~85% of all data, rewritten during compaction, so every incremental backup is close to a full one), Alertmanager, Grafana (dashboards come from Git), `karakeep-meilisearch-pvc` (rebuildable, see `docs/karakeep.md`), `stash-generated-pvc` |
 
 Weekly backups with longer retention can be added later as a second job and group if 7
 days turns out to be too short.
