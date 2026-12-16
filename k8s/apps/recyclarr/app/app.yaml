@@ -1,0 +1,98 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: recyclarr
+spec:
+  interval: 12h
+  url: oci://ghcr.io/recyclarr/charts/recyclarr
+  layerSelector:
+    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    operation: copy
+  ref:
+    tag: "9.1.0"
+    digest: sha256:60f34520f30cef8007427722355a526297d8dc6971b5adaf94e0d3e2073ae1bc
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: recyclarr
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: recyclarr
+  values:
+    # Config lives in Git, so the server's web UI and API have nothing to add; a daily run that
+    # exits leaves no pod idling, and a failed sync shows up as a failed Job.
+    controller:
+      kind: CronJob
+    cronJob:
+      schedule: "0 5 * * *"
+      timeZone: Asia/Amman
+      successfulJobsHistoryLimit: 1
+      failedJobsHistoryLimit: 1
+    persistence:
+      # Maps Sonarr's profile and custom format IDs to TRaSH IDs; without it, the next run creates
+      # duplicates instead of updating them.
+      state:
+        size: 256Mi
+    envFrom:
+      - secretRef:
+          name: recyclarr-secrets
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+    configs:
+      files:
+        sonarr.yml: |
+          sonarr:
+            sonarr:
+              base_url: http://sonarr.sonarr.svc.cluster.local:8989
+              api_key: !env_var SONARR_API_KEY
+              delete_old_custom_formats: true
+              # Sonarr v4 keeps one set of sizes for every profile. The anime sizes' 5 MB/min floor
+              # would let undersized encodes through on the other profiles too.
+              quality_definition:
+                type: series
+              # The Repack/Proper custom formats rank these instead.
+              media_management:
+                propers_and_repacks: do_not_prefer
+              # One profile for live-action, one for anime. Live-action takes the best that exists:
+              # a 2160p remux, else 2160p WEB, else their 1080p counterparts.
+              quality_profiles:
+                - trash_id: 911df0e05a395c19d8b3efc76a7467c1 # Remux 2160p (Combined)
+                  reset_unmatched_scores:
+                    enabled: true
+                - trash_id: 20e0fc959f1f1704bed501f23bdae76f # [Anime] Remux-1080p
+                  reset_unmatched_scores:
+                    enabled: true
+              # TRaSH's template groups for the remux profile, plus HDR10+ and audio ranking, and a
+              # block on DV releases without an HDR10 layer (wrong colours on a TV without DV).
+              # Anime keeps only its profile's defaults, as e.g. Bad Dual Groups would penalise
+              # dual-audio releases.
+              custom_format_groups:
+                add:
+                  - trash_id: e3f37512790f00d0e89e54fe5e790d1c # [Optional] Golden Rule UHD
+                    assign_scores_to:
+                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
+                  - trash_id: 74aff4168620ed49dcc67e92b2c2a5b4 # [Optional] Language Profiles
+                    assign_scores_to:
+                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
+                  - trash_id: 85fae4a2294965b75710ef2989c850eb # [Streaming Services] HD/UHD boost
+                    assign_scores_to:
+                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
+                  - trash_id: 59c3af66780d08332fdc64e68297098f # [Unwanted] Unwanted Formats
+                    assign_scores_to:
+                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
+                  - trash_id: d776a1ea912a117d66d83b880ff2055d # [HDR Formats] DV (w/o HDR fallback)
+                    assign_scores_to:
+                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
+                  - trash_id: 7d366c213e5c23a052b157356fac1921 # [HDR Formats] HDR10+ Boost
+                    assign_scores_to:
+                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
+                  - trash_id: e9a1944a254e6f8a9da63083f7ae15cb # [Audio] Audio Formats
+                    assign_scores_to:
+                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
