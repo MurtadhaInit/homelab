@@ -11,3 +11,4 @@ resources:
   - ./bookorbit/ks.yaml
   - ./prowlarr/ks.yaml
   - ./sonarr/ks.yaml
+  - ./recyclarr/ks.yaml

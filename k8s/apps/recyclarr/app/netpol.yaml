@@ -1,0 +1,46 @@
+# Nothing reaches it: as a CronJob it runs no server.
+# Egress covers Sonarr's API and the public internet (TRaSH Guides and templates on GitHub).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: recyclarr
+  annotations:
+    ignore-check.kube-linter.io/dangling-networkpolicy: "pods come from the HelmRelease's chart"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: recyclarr
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sonarr
+          podSelector:
+            matchLabels:
+              app: sonarr
+      ports:
+        - port: http
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
