@@ -52,6 +52,7 @@ spec:
             sonarr:
               base_url: http://sonarr.sonarr.svc.cluster.local:8989
               api_key: !env_var SONARR_API_KEY
+              # If we delete a CF from here, Recyclarr removes it from Sonarr too
               delete_old_custom_formats: true
               # Sonarr v4 keeps one set of sizes for every profile. The anime sizes' 5 MB/min floor
               # would let undersized encodes through on the other profiles too.

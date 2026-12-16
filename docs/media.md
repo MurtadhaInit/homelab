@@ -99,3 +99,18 @@ We can then restore from a backup or set the app up from scratch.
    - API key: create one in Jellyfin (Dashboard -> API Keys).
    - Update Library ☑️.
    </details>
+1. <details>
+   <summary>Quality profiles come from Recyclarr</summary>
+
+   - Sonarr picks a release (when it searches for an episode) in 3 layers:
+     1. **Quality**: it reads the resolution and source from the release name. The *quality profile* says which qualities are allowed and how they rank. *Upgrades* let it replace a file with a better one later, up to the *cutoff*.
+     2. **Custom formats (CFs)**: rules (typically pattern matched against the release name) that add or subtract points; e.g. "HDR: +500" or "known bad group: −10000". Each quality profile sets its own score for every CF. Among releases of the same quality, the highest score wins. A *minimum score* rejects anything below it.
+     3. **Quality definitions (sizes)**: a minimum and maximum MB per minute of video for each quality to catch fakes and mislabelled files (e.g. a "2160p" episode that's 200 MB).
+     - Sonarr's built-in profiles only cover layer 1, whereas layer 2 is where real decisions happen.
+   - We use the recommended quality profiles, CFs, and sizes published and maintained by TRaSH Guides, which are kept up to date and synced to Sonarr by Recyclarr.
+   - A *repack* or *proper* is a re-release that fixes a broken one. TRaSH handles these with its own Repack/Proper CFs that score them accordingly. We turn off Sonarr's built in preference to upgrade such releases so the two don't act on the same release.
+   - *CF groups* are TRaSH's bundles of related CFs, such as `"[HDR Formats] HDR"`. Groups marked as defaults are synced automatically with a profile; the optional ones we add ourselves.
+   - We specifically sync TRaSH's `Remux 2160p (Combined)` and `[Anime] Remux-1080p` profiles with their custom formats daily; one is for all TV shows and one is for anime.
+   - To sync right away (e.g. after the first deploy or a config change):
+     `k -n recyclarr create job --from=cronjob/recyclarr recyclarr-manual`.
+   </details>
