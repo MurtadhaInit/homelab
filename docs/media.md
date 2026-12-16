@@ -108,7 +108,7 @@ We can then restore from a backup or set the app up from scratch.
      3. **Quality definitions (sizes)**: a minimum and maximum MB per minute of video for each quality to catch fakes and mislabelled files (e.g. a "2160p" episode that's 200 MB).
      - Sonarr's built-in profiles only cover layer 1, whereas layer 2 is where real decisions happen.
    - We use the recommended quality profiles, CFs, and sizes published and maintained by TRaSH Guides, which are kept up to date and synced to Sonarr by Recyclarr.
-   - A *repack* or *proper* is a re-release that fixes a broken one. TRaSH handles these with its own Repack/Proper CFs that score them accordingly. We turn off Sonarr's built in preference to upgrade such releases so the two don't act on the same release.
+   - A *proper* or *repack* is a re-release that fixes a broken release. By default, Sonarr upgrades to one regardless of custom format scores, so we set Propers and Repacks to Do Not Prefer and we let TRaSH's Repack/Proper formats score it like any other format.
    - *CF groups* are TRaSH's bundles of related CFs, such as `"[HDR Formats] HDR"`. Groups marked as defaults are synced automatically with a profile; the optional ones we add ourselves.
    - We specifically sync TRaSH's `Remux 2160p (Combined)` and `[Anime] Remux-1080p` profiles with their custom formats daily; one is for all TV shows and one is for anime.
    - To sync right away (e.g. after the first deploy or a config change):

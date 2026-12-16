@@ -32,8 +32,8 @@ spec:
       successfulJobsHistoryLimit: 1
       failedJobsHistoryLimit: 1
     persistence:
-      # Maps Sonarr's profile and custom format IDs to TRaSH IDs; without it, the next run creates
-      # duplicates instead of updating them.
+      # Maps Sonarr's profile and custom format IDs to TRaSH IDs, so renames and removals in the
+      # guide carry over; without it, Recyclarr re-adopts them by name.
       state:
         size: 256Mi
     envFrom:
@@ -56,6 +56,7 @@ spec:
               delete_old_custom_formats: true
               # Sonarr v4 keeps one set of sizes for every profile. The anime sizes' 5 MB/min floor
               # would let undersized encodes through on the other profiles too.
+              # TODO: remove once Sonarr v5 lands
               quality_definition:
                 type: series
               # The Repack/Proper custom formats rank these instead.
@@ -70,24 +71,12 @@ spec:
                 - trash_id: 20e0fc959f1f1704bed501f23bdae76f # [Anime] Remux-1080p
                   reset_unmatched_scores:
                     enabled: true
-              # TRaSH's template groups for the remux profile, plus HDR10+ and audio ranking, and a
-              # block on DV releases without an HDR10 layer (wrong colours on a TV without DV).
+              # HDR10+ and audio ranking for the remux profile, and a block on DV releases without an
+              # HDR10 layer (wrong colours on a TV without DV).
               # Anime keeps only its profile's defaults, as e.g. Bad Dual Groups would penalise
               # dual-audio releases.
               custom_format_groups:
                 add:
-                  - trash_id: e3f37512790f00d0e89e54fe5e790d1c # [Optional] Golden Rule UHD
-                    assign_scores_to:
-                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
-                  - trash_id: 74aff4168620ed49dcc67e92b2c2a5b4 # [Optional] Language Profiles
-                    assign_scores_to:
-                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
-                  - trash_id: 85fae4a2294965b75710ef2989c850eb # [Streaming Services] HD/UHD boost
-                    assign_scores_to:
-                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
-                  - trash_id: 59c3af66780d08332fdc64e68297098f # [Unwanted] Unwanted Formats
-                    assign_scores_to:
-                      - trash_id: 911df0e05a395c19d8b3efc76a7467c1
                   - trash_id: d776a1ea912a117d66d83b880ff2055d # [HDR Formats] DV (w/o HDR fallback)
                     assign_scores_to:
                       - trash_id: 911df0e05a395c19d8b3efc76a7467c1
