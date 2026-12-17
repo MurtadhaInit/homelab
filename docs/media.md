@@ -114,3 +114,22 @@ We can then restore from a backup or set the app up from scratch.
    - To sync right away (e.g. after the first deploy or a config change):
      `k -n recyclarr create job --from=cronjob/recyclarr recyclarr-manual`.
    </details>
+
+## Requests
+
+1. <details>
+   <summary>Sign in with Jellyfin's admin account and add Jellyfin & Sonarr (initial setup wizard)</summary>
+
+   - Jellyfin at `http://10.20.30.50`, port `8096`, and external URL `https://jellyfin.home.murtadha.dev` (so links open Jellyfin from outside the cluster).
+   - Sync libraries.
+   - Sonarr: Default Server ☑️, hostname `sonarr.sonarr.svc.cluster.local`, port `8989`.
+   - API key: from Sonarr's UI or its SOPS YAML secret.
+   - External URL: `https://sonarr.k8s.murtadha.dev`.
+   - Series Type: Standard, Quality Profile: `Remux 2160p (Combined)`, and root folder: `/mnt/bulk/data/media/tv`.
+   - Anime Series Type: Anime, Anime Quality Profile: `[Anime] Remux-1080p`, and the same root folder. Seerr uses these for shows it recognises as anime.
+   - Season Folders ☑️, Enable Scan ☑️, Enable Automatic Search ☑️ (so a request starts downloading straight away).
+   </details>
+1. <details>
+   <summary>Import Jellyfin users: Users -> Import Jellyfin Users</summary>
+
+   </details>
