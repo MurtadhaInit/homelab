@@ -472,8 +472,9 @@ a `ConfigMap` so Flux remains the source of truth.
 | Service | Description | Platform | Status |
 | --- | --- | --- | :---: |
 | **Syncthing** | File sync between MacBook and homelab (as a hub); stable device IDs via Nix mean both ends pair automatically with shared ignore patterns, suitable versioning, and pre-defined shared folders | NixOS module | ![Deployed](https://img.shields.io/badge/-deployed-success?style=flat-square) |
-| **Jellyfin** | Home media server, accessed primarily via Infuse on Apple TV (Swiftfin/Moonfin are solid alternative clients) | NixOS module | ![Deployed](https://img.shields.io/badge/-deployed-success?style=flat-square) |
 | **Karakeep** | Bookmark manager with AI tagging and summarisation (among other features), exposed to my AI agents through its MCP server (see [post-deploy steps](docs/karakeep.md)) | Kubernetes | ![Deployed](https://img.shields.io/badge/-deployed-success?style=flat-square) |
+| **Hermes Agent** | Always-on personal AI agent(s) with persistent memory and skills; open source and not locked in to any provider | Kubernetes | ![Deployed](https://img.shields.io/badge/-deployed-success?style=flat-square) |
+| Media and *arr stack (**Seer**, **Sonarr**, **Jellyfin**, **BookOrbit**, etc) | Completely automated media request, consumption, and management pipeline; the [media guide](./docs/media.md) explains how they all fit together and how to set up and use each component | Most on K8S; few on NixOS | ![Deployed](https://img.shields.io/badge/-deployed-success?style=flat-square) |
 | **Home Assistant** | Home automation hub for everything IoT and smart home related, running as Home Assistant OS (see the [setup guide](./docs/home-assistant.md)) | Proxmox VM | ![Deployed](https://img.shields.io/badge/-deployed-success?style=flat-square) |
 
 More services to come.
@@ -481,7 +482,7 @@ More services to come.
 ## Roadmap
 
 - [X] **Flux Operator**: migrate from vanilla Flux (see `plans/flux-operator-migration.md`)
-- [ ] **Complete the observability stack**: ⚡ VictoriaLogs + Prometheus + AlertManager (+ Flux and other alerts) + Perses (and its MCP) + start collecting metrics from various sources and building dashboards and custom alerts
+- [ ] **Complete the observability stack**: ⚡ VictoriaLogs + Prometheus + AlertManager (or Grafana Alerts + other alerts, e.g. from Flux) + Grafana (consider Perses) + start collecting metrics from various sources and building dashboards and custom alerts
 - [ ] **Reverse proxy consolidation**: route everything through the k8s Gateway API; keep Caddy disabled but available as a fallback
 - [ ] **Single domain**: drop `*.k8s.murtadha.dev` and route all traffic via `home.murtadha.dev`
 - [ ] **DNS**: evaluate Technitium as a potential AdGuard Home replacement
@@ -493,11 +494,11 @@ More services to come.
 - [X] **Integrate Tailscale** for remote access (subnet router on the NixOS LXC, AdGuard as the tailnet nameserver)
 - [X] **Replace Portainer with Arcane** for improved Docker environment management
 - [ ] **More services** to self-host
-- [ ] **Adopt Renovate** ⚡ to open update PRs for images and all sorts of dependencies + add an AI PR review tool
+- [X] **Adopt Renovate** ⚡ to open update PRs for images and all sorts of dependencies + add an AI PR review tool
 - [ ] **Storage**: ⚡ fix the diagram, build a clear mental model, adopt a clear choice for new nodes / fresh installations, and rewrite the storage section here including the adoption of some cloud backup option.
 - [ ] **Adopt Kyverno** to refuse to run an image not carrying valid provenance attestation from my pipeline (for the e-store deployment)
 - [ ] **Install a homepage app** ⚡ to curate an accessible one stop shop of all self-hosted services and avoid massive bookmark lists (+ add a few useful widgets).
-- [ ] **Deploy remaining core services**: ⚡ Immich, BookOrbit, Paperless-ngx, ~~Hermes~~, and OpenCloud.
+- [ ] **Deploy remaining core services**: ⚡ Immich, ~~BookOrbit~~, Paperless-ngx, ~~Hermes~~, and OpenCloud.
 
 ## License
 
