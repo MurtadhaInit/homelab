@@ -26,10 +26,6 @@ let
       proxy = "localhost:${lib.last (lib.splitString ":" config.services.adguardhome.settings.http.address)}";
     }
     {
-      name = "seerr";
-      proxy = "localhost:${toString config.services.seerr.port}";
-    }
-    {
       name = "arcane";
       proxy = "10.20.30.41:3552";
     }

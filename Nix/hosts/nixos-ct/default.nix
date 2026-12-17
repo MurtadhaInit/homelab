@@ -11,7 +11,6 @@
     ../../modules/caddy.nix
     ../../modules/adguardhome.nix
     ../../modules/tailscale.nix
-    ../../modules/seerr.nix
   ];
 
   # ONLY bump up on fresh installs!
@@ -102,7 +101,6 @@
     cloudflareTokenFile = config.age.secrets.caddy-cloudflare-token.path;
   };
   homelab.adguardhome.enable = true;
-  homelab.seerr.enable = true;
   homelab.tailscale = {
     enable = true;
     advertiseRoutes = [ "10.20.30.0/24" ];
