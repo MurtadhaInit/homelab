@@ -50,12 +50,6 @@ in
 
   # ########## ⚠️ RETIRED SERVICES ⚠️ ##########
 
-  # Generate with (Nushell): $"SONARR__AUTH__APIKEY=(openssl rand -hex 16 | str trim)\n" | nix run github:ryantm/agenix -- -e sonarr-api-key.age
-  "sonarr-api-key.age".publicKeys = [
-    murtadha
-    nixos-ct
-  ];
-
   # SABnzbd login and API secrets (INI format, generate in Nushell):
   # let api_key = (openssl rand -hex 16 | str trim)
   # let nzb_key = (openssl rand -hex 16 | str trim)
@@ -67,12 +61,6 @@ in
   ];
   # SABnzbd Usenet server (provider) config and credentials (INI format)
   "sabnzbd-server.age".publicKeys = [
-    murtadha
-    nixos-ct
-  ];
-
-  # Generate with (Nushell): $"PROWLARR__AUTH__APIKEY=(openssl rand -hex 16 | str trim)\n" | nix run github:ryantm/agenix -- -e prowlarr-api-key.age
-  "prowlarr-api-key.age".publicKeys = [
     murtadha
     nixos-ct
   ];
