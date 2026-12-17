@@ -4,6 +4,47 @@
   <img src="./media.svg" alt="Media stack diagram"/>
 </p>
 
+## Folder Structure & General Workflow
+
+```
+/mnt/bulk/data/                 btrfs: downloads and libraries share one filesystem, so imports hardlink
+├── torrents/                   what qBittorrent seeds, one folder per category
+│   ├── tv, movies, stuff, books    manual downloads (Jellyfin and BookOrbit read them in place)
+│   ├── tv-sonarr                   Sonarr's downloads
+│   └── books-bookorbit             BookOrbit's downloads
+├── media/                      libraries: app imports (hardlinks), plus kept files that stopped seeding
+│   └── tv, movies, stuff, books
+└── book-dock/                  BookOrbit's intake, hardlinked from its downloads
+/mnt/usb-hdd/Movie              NTFS (2nd drive): long-term keepers, seeded mostly to private trackers
+```
+
+- **Who does what:** Seerr takes requests and hands TV ones to Sonarr. Sonarr finds releases
+  through Prowlarr's indexers, sends them to qBittorrent, and files finished episodes into
+  `media/tv`. Recyclarr keeps Sonarr's quality profiles in line with TRaSH. Jellyfin serves both
+  drives (each library reads its kind from `torrents/`, `media/` and the USB HDD). BookOrbit does
+  the same for books, end to end: request -> search indexers for a release -> send to qBittorrent -> file into a library's folder (`media/books`) or the Book Dock (`book-dock/`) -> read.
+- **A hardlink is a second name for the same file:** the torrent seeds from `torrents/` while the
+  library plays from `media/`, at no extra space. Space comes back only when both names are gone.
+- **Categories belong to apps:** Sonarr and BookOrbit treat everything in their category as their
+  own, so manual downloads never use `tv-sonarr` or `books-bookorbit`.
+
+### The usual cycle
+
+1. Request in Seerr. Sonarr grabs the release, qBittorrent downloads it into
+   `torrents/tv-sonarr`, Sonarr hardlinks it into `media/tv`, and Jellyfin rescans.
+2. Upgrades replace the library copy automatically; the old torrent keeps seeding.
+3. To free space, delete the show (or season) in Sonarr with its files: that removes the
+   `media/` names. Torrents with seed limits (set per indexer in Prowlarr) are then deleted by
+   Sonarr once qBittorrent stops them; ones without limits seed until deleted by hand.
+
+Manual downloads in `torrents/{tv,movies,stuff}` play from there. When no longer needed, delete the torrent along with its files.
+
+### Long-term keepers
+
+- These torrents are tagged `keep` in qBittorrent and they are meant to seed indefinitely (most of them are from private trackers). Any cleanup rule (e.g. a qui Automation) then excludes the tag rather than relying on paths.
+- Files are seeded as they are: no renaming, no metadata writes, and moves only with qBittorrent's
+  **Set location**, otherwise the torrent breaks.
+
 ## Creating the login on a fresh volume
 
 The Prowlarr and Sonarr manifests force Forms auth, so the apps skip their first-run prompt to create the login and instead show a login page no credentials work on. We create the user once with the API key (Nushell, repo root):
