@@ -171,6 +171,20 @@ We can then restore from a backup or set the app up from scratch.
    - Season Folders ☑️, Enable Scan ☑️, Enable Automatic Search ☑️ (so a request starts downloading straight away).
    </details>
 1. <details>
-   <summary>Import Jellyfin users: Users -> Import Jellyfin Users</summary>
+   <summary>Settings -> General</summary>
 
+   - Application URL: `https://seerr.k8s.murtadha.dev`, used in notification links and emails.
+   </details>
+1. <details>
+   <summary>Settings -> Users</summary>
+
+   - Enable Local Sign-In ❌, so only Jellyfin accounts can sign in.
+   - Enable New Jellyfin Sign-In ☑️ to allow existing Jellyfin users to sign in without first being explicitly imported.
+   - Default Permissions: Request Series & Request Movies, without Auto-Approve.
+   </details>
+1. <details>
+   <summary>Settings -> Notifications</summary>
+
+   - Set up an agent (email, Telegram, Discord, web push…) so pending requests reach the admin and
+     requesters hear when their show is available.
    </details>
