@@ -69,9 +69,9 @@ We can then restore from a backup or set the app up from scratch.
    - Base URL: `http://prowlarr.prowlarr.svc.cluster.local:9696`
    - Grab the Prowlarr API key from its UI or from the SOPS YAML secret.
    - Allow private addresses ☑️.
-   - Enable newly discovered sources ☑️ so that newly added indexers join searches straight away (and then disable unwanted ones manually).
+   - Enable newly discovered sources ☑️ so that newly added indexers join searches straight away (then disable unwanted ones manually within BookOrbit itself).
    - Retry without category filters ❌.
-   - Use Prowlarr seed limits ☑️ so each indexer's seed ratio and seed time are sent from Prowlarr to qBittorrent with each grab.
+   - Use Prowlarr seed limits ☑️ so BookOrbit reads each indexer's seed ratio and seed time from Prowlarr and applies them to every torrent it adds.
    </details>
 2. <details>
    <summary>Add qBittorrent as the download client</summary>
@@ -96,7 +96,7 @@ We can then restore from a backup or set the app up from scratch.
 1. <details>
    <summary>Add Sonarr to Prowlarr (Prowlarr Settings -> Apps -> Sonarr)</summary>
 
-   - Sync Level: Full Sync so Prowlarr not only pushes its indexers into Sonarr but also overwrite
+   - Sync Level: Full Sync so Prowlarr not only pushes its indexers into Sonarr but also overwrites
      whatever was added in there (keep Sonarr's indexers fully in sync *and* remain authoritative).
    - Prowlarr Server: `http://prowlarr.prowlarr.svc.cluster.local:9696`
    - Sonarr Server: `http://sonarr.sonarr.svc.cluster.local:8989`
@@ -130,7 +130,7 @@ We can then restore from a backup or set the app up from scratch.
    - Use Hardlinks instead of Copy ☑️.
    - Import Extra Files: `srt,ass`, so subtitles that come with a release land next to the episode.
    - Unmonitor Deleted Episodes ☑️ so that deleting an episode for example after watching it makes
-     Sonarr treats it as unwanted rather than missing (and re-downloaded).
+     Sonarr treat it as unwanted rather than missing (and re-downloaded).
    - Root folder: `/mnt/bulk/data/media/tv`. Imports hardlink from `torrents/tv-sonarr`.
    </details>
 1. <details>
@@ -148,7 +148,7 @@ We can then restore from a backup or set the app up from scratch.
      2. **Custom formats (CFs)**: rules (typically pattern matched against the release name) that add or subtract points; e.g. "HDR: +500" or "known bad group: −10000". Each quality profile sets its own score for every CF. Among releases of the same quality, the highest score wins. A *minimum score* rejects anything below it.
      3. **Quality definitions (sizes)**: a minimum and maximum MB per minute of video for each quality to catch fakes and mislabelled files (e.g. a "2160p" episode that's 200 MB).
      - Sonarr's built-in profiles only cover layer 1, whereas layer 2 is where real decisions happen.
-   - We use the recommended quality profiles, CFs, and sizes published and maintained by TRaSH Guides, which are kept up to date and synced to Sonarr by Recyclarr.
+   - We use the recommended quality profiles, CFs, and sizes published and maintained by TRaSH Guides, which are kept up to date and synced to Sonarr by Recyclarr (overwriting Sonarr's UI edits too).
    - A *proper* or *repack* is a re-release that fixes a broken release. By default, Sonarr upgrades to one regardless of custom format scores, so we set Propers and Repacks to Do Not Prefer and we let TRaSH's Repack/Proper formats score it like any other format.
    - *CF groups* are TRaSH's bundles of related CFs, such as `"[HDR Formats] HDR"`. Groups marked as defaults are synced automatically with a profile; the optional ones we add ourselves.
    - We specifically sync TRaSH's `Remux 2160p (Combined)` and `[Anime] Remux-1080p` profiles with their custom formats daily; one is for all TV shows and one is for anime.
