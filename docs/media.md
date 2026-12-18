@@ -33,9 +33,8 @@
 1. Request in Seerr. Sonarr grabs the release, qBittorrent downloads it into
    `torrents/tv-sonarr`, Sonarr hardlinks it into `media/tv`, and Jellyfin rescans.
 2. Upgrades replace the library copy automatically; the old torrent keeps seeding.
-3. To free space, delete the show (or season) in Sonarr with its files: that removes the
-   `media/` names. Torrents with seed limits (set per indexer in Prowlarr) are then deleted by
-   Sonarr once qBittorrent stops them; ones without limits seed until deleted by hand.
+3. To free space, delete the show in Sonarr with Delete files ☑️ (or, for one season, its episode
+   files under Manage Episodes). That removes the `media/` names. Torrents with seed limits (set per indexer in Prowlarr) are then deleted by Sonarr once qBittorrent stops them; ones without limits seed until deleted by hand.
 
 Manual downloads in `torrents/{tv,movies,stuff}` play from there. When no longer needed, delete the torrent along with its files.
 
@@ -127,10 +126,10 @@ We can then restore from a backup or set the app up from scratch.
    <summary>Sonarr -> Settings -> Media Management (show advanced settings)</summary>
 
    - Rename Episodes ☑️ (which only touches the library copy in `media/tv`).
-     - Putting quality and release group in the name also lets Sonarr identify files again if it
-       ever needs to rebuild the library.
-   - Standard Episode Format: `{Series TitleYear} - S{season:00}E{episode:00} - {Episode CleanTitle} [{Quality Full}]{[MediaInfo VideoCodec]}{-Release Group}`.
-   - Series Folder Format: `{Series TitleYear} [tvdbid-{TvdbId}]`.
+     - Putting custom formats, HDR, audio, and release group in the name also lets Sonarr identify files again if it ever needs to rebuild the library.
+   - Standard Episode Format (TRaSH's recommendation): `{Series CleanTitleWithoutYear} {(Series Year)} - S{season:00}E{episode:00} - {Episode CleanTitle:90} {[Custom Formats]}{[Quality Full]}{[Mediainfo AudioCodec}{ Mediainfo AudioChannels]}{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec]}{-Release Group}`.
+   - Anime Episode Format (TRaSH's recommendation): `{Series CleanTitleWithoutYear} {(Series Year)} - S{season:00}E{episode:00} - {absolute:000} - {Episode CleanTitle:90} {[Custom Formats]}{[Quality Full]}{[Mediainfo AudioCodec}{ Mediainfo AudioChannels]}{MediaInfo AudioLanguages}{[MediaInfo VideoDynamicRangeType]}[{Mediainfo VideoCodec }{MediaInfo VideoBitDepth}bit]{-Release Group}`.
+   - Series Folder Format (TRaSH's recommendation for Jellyfin): `{Series CleanTitleWithoutYear} {(Series Year)} [tvdbid-{TvdbId}]`.
      - Jellyfin reads the `[tvdbid-…]` tag and matches the show exactly instead of guessing from the
        title.
    - Delete Empty Folders ☑️.
