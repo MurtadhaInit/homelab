@@ -103,18 +103,25 @@ We can then restore from a backup or set the app up from scratch.
    - API key: from Sonarr's UI or its SOPS YAML secret.
    </details>
 1. <details>
+   <summary>Set seed limits per indexer (Prowlarr Indexers -> edit -> show advanced)</summary>
+
+   - Seed Ratio, Seed Time and Pack Seed Time (minutes; season packs) reach Sonarr through the
+     sync, and BookOrbit reads them directly. Each torrent gets them as its own share limits.
+   - Public trackers: Seed Time and Pack Seed Time `10080` (a week), Seed Ratio empty.
+   - Private trackers: all empty, so their torrents seed until manually deleted.
+   - qBittorrent then stops the torrent (Options -> BitTorrent -> Seeding Limits, action **Stop
+     torrent**, the default). Don't set it to remove: apps only clean up torrents they see stopped.
+   </details>
+1. <details>
    <summary>Add qBittorrent as the download client in Sonarr (Sonarr Settings -> Download Clients)</summary>
 
    - Host `10.20.30.50`, port `9080`, with the web UI login credentials.
    - Category: `tv-sonarr` (declared in the `qbittorrent.nix` module). Sonarr treats everything
      in its category as its own, so manual TV downloads stay in `tv`.
-   - Remove Completed ☑️ since Sonarr doesn't actually remove a torrent at import but instead it
-     waits until the torrent has reached its seeding limits (if they exist) and qBittorrent has stopped it; only then it removes the torrent and its files.
-     - We can set these limits on indexers in Prowlarr which in turn syncs them to Sonarr which
-       applies them to each torrent it adds.
-     - Without these limits torrents seed forever -> they are never stopped -> hence never deleted.
-     - This doesn't free disk space: with hardlinks, removing the files associated with a torrent
-       still leaves a copy of those files in `media/tv` (only when both *names* of the files are removed the files get removed).
+   - Remove Completed ☑️: Sonarr doesn't remove a torrent at import, but once qBittorrent has
+     stopped it at its seed limits it removes the torrent and its files. Without limits, torrents
+     seed forever and are never removed. The library copy stays either way (see
+     [the usual cycle](#the-usual-cycle)).
    </details>
 1. <details>
    <summary>Sonarr -> Settings -> Media Management (show advanced settings)</summary>
