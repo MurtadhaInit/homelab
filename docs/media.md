@@ -9,10 +9,10 @@
 ```
 /mnt/bulk/data/                 btrfs: downloads and libraries share one filesystem, so imports hardlink
 ├── torrents/                   what qBittorrent seeds, one folder per category
-│   ├── tv, movies, stuff, books    manual downloads (Jellyfin and BookOrbit read them in place)
+│   ├── tv, movies, stuff, books    manual downloads (Jellyfin, BookOrbit, and Stash read them in place)
 │   ├── tv-sonarr                   Sonarr's downloads
 │   └── books-bookorbit             BookOrbit's downloads
-├── media/                      libraries: app imports (hardlinks), plus kept files that stopped seeding
+├── media/                      libraries: app imports (hardlinks) + kept files that are not seeding
 │   └── tv, movies, stuff, books
 └── book-dock/                  BookOrbit's intake, hardlinked from its downloads
 /mnt/usb-hdd/Movie              NTFS (2nd drive): long-term keepers, seeded mostly to private trackers
@@ -22,7 +22,7 @@
   through Prowlarr's indexers, sends them to qBittorrent, and files finished episodes into
   `media/tv`. Recyclarr keeps Sonarr's quality profiles in line with TRaSH. Jellyfin serves both
   drives (each library reads its kind from `torrents/`, `media/` and the USB HDD). BookOrbit does
-  the same for books, end to end: request -> search indexers for a release -> send to qBittorrent -> file into a library's folder (`media/books`) or the Book Dock (`book-dock/`) -> read.
+  the same for books, end to end: request -> search indexers for a release -> send to qBittorrent -> file into a library's folder (`media/books`) or the Book Dock (`book-dock/`) first -> read. And finally, Stash's library reads from both `torrents/stuff` and `media/stuff` (Stash doesn't file anything).
 - **A hardlink is a second name for the same file:** the torrent seeds from `torrents/` while the
   library plays from `media/`, at no extra space. Space comes back only when both names are gone.
 - **Categories belong to apps:** Sonarr and BookOrbit treat everything in their category as their
