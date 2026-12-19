@@ -23,18 +23,13 @@
         dump: "0"
         passno: "2"
       - path: /mnt/usb-hdd
-        src: UUID=A2DCFB36DCFB0379
-        fstype: ntfs-3g
-        opts: defaults,nofail,noatime,permissions,uid=1000,gid=1000,fmask=0117,dmask=0027
+        src: LABEL=usb-hdd
+        fstype: btrfs
+        opts: compress=zstd,noatime,nofail
         dump: "0"
         passno: "0"
 
   tasks:
-    - name: Install NTFS support (for external USB 3.5" HDD)
-      ansible.builtin.apt:
-        name: ntfs-3g
-        state: present
-
     # Idempotent and safe with force=false (default)
     - name: Create the btrfs filesystem on the new bulk SSD
       community.general.filesystem:
@@ -55,16 +50,14 @@
 
     # Runs AFTER the mount so it targets the mounted btrfs root (mkfs leaves it root-owned),
     # not the shadowed underlying mountpoint.
-    - name: Ensure ownership/permissions on the btrfs mount roots
+    - name: Ensure ownership/permissions on the mount roots
       ansible.builtin.file:
         path: "{{ item.path }}"
         state: directory
         owner: murtadha
         group: murtadha
         mode: "0750"
-      # The ntfs disk is excluded on purpose: its ownership is projected from the
-      # uid=/gid=/dmask mount options, so a chown here would be redundant.
-      loop: "{{ mounts | selectattr('fstype', 'equalto', 'btrfs') | list }}"
+      loop: "{{ mounts }}"
 
     # Downloads and libraries share one filesystem, so imports hardlink instead of copying.
     # qBittorrent creates its category folders under torrents/ itself.
@@ -170,6 +163,7 @@
         btrfs_scrub_mounts:
           - /mnt/media
           - /mnt/bulk
+          - /mnt/usb-hdd
       block:
         - name: Create the scrub service units
           ansible.builtin.copy:
