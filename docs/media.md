@@ -22,7 +22,7 @@
   through Prowlarr's indexers, sends them to qBittorrent, and files finished episodes into
   `media/tv`. Recyclarr keeps Sonarr's quality profiles in line with TRaSH. Jellyfin serves both
   drives (each library reads its kind from `torrents/`, `media/` and the USB HDD). BookOrbit does
-  the same for books, end to end: request -> search indexers for a release -> send to qBittorrent -> file into a library's folder (`media/books`) or the Book Dock (`book-dock/`) first -> read. And finally, Stash's library reads from both `torrents/stuff` and `media/stuff` (Stash doesn't file anything).
+  the same for books, end to end: request -> search indexers for a release -> send to qBittorrent -> file into a library's folder (`media/books`) or the Book Dock (`book-dock/`) first -> read. And finally, Stash's library reads from both `torrents/stuff` and `media/stuff` (Stash doesn't file anything). qui deletes app downloads once no library uses them ([Cleanup](#cleanup)).
 - **A hardlink is a second name for the same file:** the torrent seeds from `torrents/` while the
   library plays from `media/`, at no extra space. Space comes back only when both names are gone.
 - **Categories belong to apps:** Sonarr and BookOrbit treat everything in their category as their
@@ -32,15 +32,16 @@
 
 1. Request in Seerr. Sonarr grabs the release, qBittorrent downloads it into
    `torrents/tv-sonarr`, Sonarr hardlinks it into `media/tv`, and Jellyfin rescans.
-2. Upgrades replace the library copy automatically; the old torrent keeps seeding.
+2. Upgrades replace the library copy automatically; the old torrent seeds until qui cleans it up.
 3. To free space, delete the show in Sonarr with Delete files ☑️ (or, for one season, its episode
-   files under Manage Episodes). That removes the `media/` names. Torrents with seed limits (set per indexer in Prowlarr) are then deleted by Sonarr once qBittorrent stops them; ones without limits seed until deleted by hand.
+   files under Manage Episodes). That removes the `media/` names, and qui deletes the torrents
+   once they've seeded enough ([Cleanup](#cleanup)).
 
 Manual downloads in `torrents/{tv,movies,stuff}` play from there. When no longer needed, delete the torrent along with its files.
 
 ### Long-term keepers
 
-- These torrents are tagged `keep` in qBittorrent and they are meant to seed indefinitely (most of them are from private trackers). Any cleanup rule (e.g. a qui Automation) then excludes the tag rather than relying on paths.
+- These torrents are tagged `keep` in qBittorrent and they are meant to seed indefinitely (most of them are from private trackers). The qui cleanup rules exclude the tag rather than relying on paths.
 - Files are seeded as they are: no renaming, no metadata writes, and moves only with qBittorrent's
   **Set location**, otherwise the torrent breaks.
 
@@ -70,7 +71,7 @@ We can then restore from a backup or set the app up from scratch.
    - Allow private addresses ☑️.
    - Enable newly discovered sources ☑️ so that newly added indexers join searches straight away (then disable unwanted ones manually within BookOrbit itself).
    - Retry without category filters ❌.
-   - Use Prowlarr seed limits ☑️ so BookOrbit reads each indexer's seed ratio and seed time from Prowlarr and applies them to every torrent it adds.
+   - Use Prowlarr seed limits ❌: qui decides when torrents go ([Cleanup](#cleanup)).
    </details>
 2. <details>
    <summary>Add qBittorrent as the download client</summary>
@@ -102,32 +103,19 @@ We can then restore from a backup or set the app up from scratch.
    - API key: from Sonarr's UI or its SOPS YAML secret.
    </details>
 1. <details>
-   <summary>Set seed limits per indexer (Prowlarr Indexers -> edit -> show advanced)</summary>
-
-   - Seed Ratio, Seed Time and Pack Seed Time (minutes; season packs) reach Sonarr through the
-     sync, and BookOrbit reads them directly. Each torrent gets them as its own share limits.
-   - Public trackers: Seed Time and Pack Seed Time `10080` (a week), Seed Ratio empty.
-   - Private trackers: all empty, so their torrents seed until manually deleted.
-   - qBittorrent then stops the torrent (Options -> BitTorrent -> Seeding Limits, action **Stop
-     torrent**, the default). Don't set it to remove: apps only clean up torrents they see stopped.
-   </details>
-1. <details>
    <summary>Add qBittorrent as the download client in Sonarr (Sonarr Settings -> Download Clients)</summary>
 
    - Host `10.20.30.50`, port `9080`, with the web UI login credentials.
    - Category: `tv-sonarr` (declared in the `qbittorrent.nix` module). Sonarr treats everything
      in its category as its own, so manual TV downloads stay in `tv`.
-   - Remove Completed ☑️: Sonarr doesn't remove a torrent at import, but once qBittorrent has
-     stopped it at its seed limits it removes the torrent and its files. Without limits, torrents
-     seed forever and are never removed. The library copy stays either way (see
-     [the usual cycle](#the-usual-cycle)).
+   - Remove Completed ❌: qui removes torrents instead ([Cleanup](#cleanup)).
    </details>
 1. <details>
    <summary>Sonarr -> Settings -> Media Management (show advanced settings)</summary>
 
    - Rename Episodes ☑️ (which only touches the library copy in `media/tv`).
-     - Putting custom formats, HDR, audio, and release group in the name also lets Sonarr identify files again if it ever needs to rebuild the library.
    - Standard Episode Format (TRaSH's recommendation): `{Series CleanTitleWithoutYear} {(Series Year)} - S{season:00}E{episode:00} - {Episode CleanTitle:90} {[Custom Formats]}{[Quality Full]}{[Mediainfo AudioCodec}{ Mediainfo AudioChannels]}{[MediaInfo VideoDynamicRangeType]}{[Mediainfo VideoCodec]}{-Release Group}`.
+     - Putting custom formats, HDR, audio, and release group in the name also lets Sonarr identify files again if it ever needs to rebuild the library.
    - Anime Episode Format (TRaSH's recommendation): `{Series CleanTitleWithoutYear} {(Series Year)} - S{season:00}E{episode:00} - {absolute:000} - {Episode CleanTitle:90} {[Custom Formats]}{[Quality Full]}{[Mediainfo AudioCodec}{ Mediainfo AudioChannels]}{MediaInfo AudioLanguages}{[MediaInfo VideoDynamicRangeType]}[{Mediainfo VideoCodec }{MediaInfo VideoBitDepth}bit]{-Release Group}`.
    - Series Folder Format (TRaSH's recommendation for Jellyfin): `{Series CleanTitleWithoutYear} {(Series Year)} [tvdbid-{TvdbId}]`.
      - Jellyfin reads the `[tvdbid-…]` tag and matches the show exactly instead of guessing from the
@@ -160,6 +148,24 @@ We can then restore from a backup or set the app up from scratch.
    - We specifically sync TRaSH's `Remux 2160p (Combined)` and `[Anime] Remux-1080p` profiles with their custom formats daily; one is for all TV shows and one is for anime.
    - To sync right away (e.g. after the first deploy or a config change):
      `k -n recyclarr create job --from=cronjob/recyclarr recyclarr-manual`.
+   </details>
+
+## Cleanup
+
+qui is the only thing that deletes app downloads: Prowlarr indexers carry no seed limits,
+qBittorrent has no seeding limits, and Sonarr and BookOrbit never remove torrents. Its rule: a
+download goes once nothing in a library links to it any more and it has seeded enough. Manual
+categories are never touched.
+
+1. <details>
+   <summary>Give qui the files: Settings -> Instances -> edit the qBittorrent instance -> Local file access ☑️</summary>
+
+   - qui mounts the data root read-only at the path qBittorrent uses, which hardlink detection needs.
+   - The USB HDD isn't mounted, so qui can't inspect its torrents and no hardlink condition ever matches them.
+   </details>
+1. <details>
+   <summary>Automations -> Workflows -> one workflow per seeding requirement</summary>
+
    </details>
 
 ## Requests
