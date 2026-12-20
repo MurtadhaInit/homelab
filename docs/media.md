@@ -164,8 +164,19 @@ categories are never touched.
    - The USB HDD isn't mounted, so qui can't inspect its torrents and no hardlink condition ever matches them.
    </details>
 1. <details>
-   <summary>Automations -> Workflows -> one workflow per seeding requirement</summary>
+   <summary>Automations -> Workflows -> Import from an exported workflows backup or start fresh by adding one workflow per seeding requirement</summary>
 
+   - Conditions (parent AND container group):
+     - Tags -> 'not equals' -> `keep`.
+     - Category is `tv-sonarr` OR `books-bookorbit` (OR sub-group).
+     - Hardlink scope is not `Outside qBittorrent (library/import)`, i.e. no file is still in a library. One linked file keeps a whole season pack. If qui can't read a torrent's files, the condition is false and the torrent stays.
+     - The seeding requirement:
+       - For public trackers: Private is False and Seeding Time ≥ 7 days.
+       - For private trackers: a workflow each, with Tracker set to its domain plus its minimum (e.g. Seeding Time ≥ 14 days OR Ratio ≥ 1). A private tracker without a workflow seeds forever.
+   - Action: Delete, mode *Remove with files (preserve cross-seeds)*, so a cross-seed in another category keeps the files and only this torrent goes.
+   - A download whose import failed has no library link either, so it goes too once it has seeded
+     enough. That's the window to spot it in Sonarr's Activity -> Queue and import it by hand.
+   - Before enabling, check the live preview and **Dry-run now**.
    </details>
 
 ## Requests
