@@ -71,7 +71,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: qui
-          image: ghcr.io/autobrr/qui:v1.37.0@sha256:73e662791712a01dd1f7565b21792a406e3478f7257937e9e0bb110614cc4075
+          image: ghcr.io/autobrr/qui:v1.39.0@sha256:3ad3ceb59fafe6789d7081eb88790c8a9a33d49b7dc868103639bf5c9edf7064
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -83,6 +83,9 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
+            - name: media
+              mountPath: /mnt/bulk/data
+              readOnly: true
           envFrom:
             - configMapRef:
                 name: qui-config
@@ -126,6 +129,9 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: qui-config-pvc
+        - name: media
+          persistentVolumeClaim:
+            claimName: qui-media
 ---
 apiVersion: v1
 kind: Service

@@ -1,0 +1,37 @@
+# The media data root, mounted at its host path because qui's hardlink detection only works when it
+# sees qBittorrent's save paths verbatim. Read-only: qui only stats the files, and deletes go
+# through qBittorrent's API.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: qui-media
+spec:
+  capacity:
+    storage: 1Ti # informational; NFS enforces no size
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  # Reserved for this claim so no other PVC can bind it.
+  claimRef:
+    namespace: qui
+    name: qui-media
+  mountOptions:
+    - nfsvers=4.2
+  nfs:
+    server: 10.20.30.40
+    path: /mnt/bulk/data
+    readOnly: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qui-media
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: ""
+  volumeName: qui-media
+  resources:
+    requests:
+      storage: 1Ti
