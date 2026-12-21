@@ -37,3 +37,39 @@ spec:
   resources:
     requests:
       storage: 1Ti
+---
+# The USB HDD's data root, where long-term keepers seed. A second root folder in Sonarr adopts them
+# by hardlinking from their torrents on the same drive, at the host path for the same reason as
+# above.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: sonarr-usb-hdd
+spec:
+  capacity:
+    storage: 1Ti # informational; NFS enforces no size
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: sonarr
+    name: sonarr-usb-hdd
+  mountOptions:
+    - nfsvers=4.2
+  nfs:
+    server: 10.20.30.40
+    path: /mnt/usb-hdd/data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sonarr-usb-hdd
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: sonarr-usb-hdd
+  resources:
+    requests:
+      storage: 1Ti

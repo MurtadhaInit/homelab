@@ -70,7 +70,10 @@
         group: murtadha
       loop: ["", torrents, media, media/tv, media/movies, media/books, media/stuff]
 
-    - name: Export the bulk SSD over NFS
+    - name: Export the bulk SSD and the USB HDD over NFS
+      vars:
+        k8s_workers: [10.20.30.70, 10.20.30.71]
+        nfs_opts: sync,no_subtree_check,all_squash,anonuid=1000,anongid=1000
       block:
         - name: Install the NFS server
           ansible.builtin.apt:
@@ -95,19 +98,27 @@
             mode: "0755"
 
         # all_squash + anonuid/anongid maps every client (consumer) identity onto 1000:1000 (murtadha).
-        # The k8s workers (IPs from OpenTofu's vm-talos.tf) get only the media data root: their
+        # The k8s workers (IPs from OpenTofu's vm-talos.tf) get only the media data roots: their
         # kubelets mount on behalf of any pod bound to a PV pointing here, so a PV sets readOnly
-        # unless its app has to write.
+        # unless its app has to write. `mp` skips an export while its drive isn't mounted (both mount
+        # with nofail), so clients never write into the empty mountpoint on the root disk.
         - name: Export the bulk pool to the Ubuntu VM, and its media data root to the k8s workers
-          vars:
-            k8s_workers: [10.20.30.70, 10.20.30.71]
-            opts: sync,no_subtree_check,all_squash,anonuid=1000,anongid=1000
           ansible.builtin.copy:
             dest: /etc/exports.d/bulk.exports
             mode: "0644"
             content: |
-              /mnt/bulk {{ hostvars['ubuntu-vm'].ansible_host }}(rw,{{ opts }})
-              /mnt/bulk/data{% for ip in k8s_workers %} {{ ip }}(rw,{{ opts }}){% endfor %}
+              /mnt/bulk {{ hostvars['ubuntu-vm'].ansible_host }}(rw,{{ nfs_opts }},mp)
+              /mnt/bulk/data{% for ip in k8s_workers %} {{ ip }}(rw,{{ nfs_opts }},mp=/mnt/bulk){% endfor %}
+          notify: Re-export the NFS filesystems
+
+        # The keepers' data root, so the apps can manage them in place: their torrents seed from
+        # here and the library hardlinks next to them, on the same drive.
+        - name: Export the USB HDD's media data root to the k8s workers
+          ansible.builtin.copy:
+            dest: /etc/exports.d/usb-hdd.exports
+            mode: "0644"
+            content: |
+              /mnt/usb-hdd/data{% for ip in k8s_workers %} {{ ip }}(rw,{{ nfs_opts }},mp=/mnt/usb-hdd){% endfor %}
           notify: Re-export the NFS filesystems
 
         - name: Enable and start the NFS server

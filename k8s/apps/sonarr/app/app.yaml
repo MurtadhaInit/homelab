@@ -89,6 +89,8 @@ spec:
               mountPath: /tmp
             - name: media
               mountPath: /mnt/bulk/data
+            - name: usb-hdd
+              mountPath: /mnt/usb-hdd/data
           # /ping is unauthenticated and fails when the database is unreachable.
           startupProbe:
             httpGet:
@@ -123,6 +125,9 @@ spec:
         - name: media
           persistentVolumeClaim:
             claimName: sonarr-media
+        - name: usb-hdd
+          persistentVolumeClaim:
+            claimName: sonarr-usb-hdd
 ---
 apiVersion: v1
 kind: Service
