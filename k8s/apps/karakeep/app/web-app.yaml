@@ -5,6 +5,9 @@ metadata:
 data:
   MEILI_ADDR: http://karakeep-meilisearch:7700
   BROWSER_WEB_URL: http://karakeep-chrome:9222
+  # Connect to Chrome per crawl: a persistent connection goes stale silently after long idle
+  # periods, and the next crawls fail on navigation timeouts.
+  BROWSER_CONNECT_ONDEMAND: "true"
   DATA_DIR: /data
   AUTH_TRUSTED_ORIGINS: "" # limit sign-ins to NEXTAUTH_URL only
   NEXTAUTH_URL: https://karakeep.k8s.murtadha.dev
