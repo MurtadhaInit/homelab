@@ -154,6 +154,9 @@ spec:
     - name: homelab
       namespace: gateway-system
       sectionName: https
+    - name: shared
+      namespace: gateway-system
+      sectionName: https
   hostnames:
     - bookorbit.k8s.murtadha.dev
   rules:

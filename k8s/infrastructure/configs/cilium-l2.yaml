@@ -17,3 +17,4 @@ metadata:
 spec:
   blocks:
     - cidr: 10.20.30.80/32
+    - cidr: 10.20.30.81/32

@@ -32,6 +32,19 @@ in
       default = "10.20.30.80";
       description = "LAN IP of the Kubernetes Gateway LoadBalancer";
     };
+    sharedApps = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "bookorbit"
+        "seerr"
+      ];
+      description = "Subdomains of the cluster domain that resolve to the shared Gateway, the one invited tailnet members can reach";
+    };
+    sharedAddress = lib.mkOption {
+      type = lib.types.str;
+      default = "10.20.30.81";
+      description = "LAN IP of the shared Kubernetes Gateway LoadBalancer";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -110,11 +123,21 @@ in
               enabled = true;
             }
           ]
-          ++ lib.optional (cfg.clusterDomain != null) {
-            domain = "*.${cfg.clusterDomain}";
-            answer = cfg.clusterAddress;
-            enabled = true;
-          };
+          ++ lib.optionals (cfg.clusterDomain != null) (
+            [
+              {
+                domain = "*.${cfg.clusterDomain}";
+                answer = cfg.clusterAddress;
+                enabled = true;
+              }
+            ]
+            # An exact name takes precedence over the wildcard
+            ++ map (app: {
+              domain = "${app}.${cfg.clusterDomain}";
+              answer = cfg.sharedAddress;
+              enabled = true;
+            }) cfg.sharedApps
+          );
         };
 
         filters = [

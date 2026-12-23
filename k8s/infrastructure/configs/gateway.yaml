@@ -16,6 +16,10 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
+  # Pinned because DNS rewrites and the Tailscale policy refer to each gateway by IP
+  addresses:
+    - type: IPAddress
+      value: 10.20.30.80
   gatewayClassName: cilium
   listeners:
     - name: https
@@ -29,3 +33,35 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+---
+# The apps invited tailnet members can reach. Tailscale filters by IP and port, not hostname, so
+# these need an IP of their own: granting the `homelab` one would open every app behind it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shared
+  namespace: gateway-system
+spec:
+  addresses:
+    - type: IPAddress
+      value: 10.20.30.81
+  gatewayClassName: cilium
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.k8s.murtadha.dev"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: k8s-murtadha-dev-tls # issued through the `homelab` Gateway's annotation
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - bookorbit
+                  - seerr
