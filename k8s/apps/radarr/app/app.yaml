@@ -1,0 +1,162 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: radarr-env
+data:
+  TZ: Asia/Amman
+  # Always require a login. `DisabledForLocalAddresses`, the usual way to skip it at home,
+  # wouldn't work here anyway: requests through the gateway never count as local because
+  # they carry an X-Forwarded-For that Radarr doesn't trust.
+  # Setting a method skips Radarr's first-run "create a login" prompt, so a fresh volume
+  # needs its user created through the API (docs/media.md).
+  RADARR__AUTH__METHOD: Forms
+  RADARR__AUTH__REQUIRED: Enabled
+  RADARR__LOG__LEVEL: info # upstream defaults to debug
+  RADARR__LOG__ANALYTICSENABLED: "false"
+---
+# SQLite databases, cached posters, logs, and Radarr's scheduled backups.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: radarr-config
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: radarr
+  name: radarr
+  annotations:
+    ignore-check.kube-linter.io/non-isolated-pod: "isolated by CiliumNetworkPolicy"
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: radarr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: radarr
+    spec:
+      automountServiceAccountToken: false # the app never calls the Kubernetes API.
+      # The data root's owner (murtadha), so what Radarr sees on NFS matches what it writes there
+      # (the export squashes every client to it anyway). The image never chowns /config, so
+      # fsGroup makes the volume writable.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: radarr
+          # Stable versions only: the image's newer tags are often Radarr pre-releases.
+          image: ghcr.io/home-operations/radarr:7.0.3.10918@sha256:55d3cf8a4c4c531bb8b5c1ba88eb270d4435e01e228fbdb16cdfc910a17e3b06
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 7878
+          envFrom:
+            - configMapRef:
+                name: radarr-env
+            # A fixed API key: Radarr would otherwise generate one on first start, and a
+            # rebuilt volume would break every app connected to it.
+            - secretRef:
+                name: radarr-secrets
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
+            - name: media
+              mountPath: /mnt/bulk/data
+            - name: usb-hdd
+              mountPath: /mnt/usb-hdd/data
+          # /ping is unauthenticated and fails when the database is unreachable.
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: radarr-config
+        - name: tmp
+          emptyDir: {}
+        - name: media
+          persistentVolumeClaim:
+            claimName: radarr-media
+        - name: usb-hdd
+          persistentVolumeClaim:
+            claimName: radarr-usb-hdd
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: radarr
+  name: radarr
+spec:
+  type: ClusterIP
+  selector:
+    app: radarr
+  ports:
+    - name: http
+      port: 7878
+      protocol: TCP
+      targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: radarr
+spec:
+  parentRefs:
+    - name: homelab
+      namespace: gateway-system
+      sectionName: https
+  hostnames:
+    - radarr.k8s.murtadha.dev
+  rules:
+    - backendRefs:
+        - name: radarr
+          port: 7878

@@ -1,0 +1,77 @@
+# The media data root, mounted at its host path so Radarr and qBittorrent name every file the
+# same (no remote path mappings). Read-write, so imports hardlink from qBittorrent's downloads in
+# torrents/ into the library in media/movies without a copy.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: radarr-media
+spec:
+  capacity:
+    storage: 1Ti # informational; NFS enforces no size
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  # Reserved for this claim so no other PVC can bind it.
+  claimRef:
+    namespace: radarr
+    name: radarr-media
+  mountOptions:
+    - nfsvers=4.2
+    # Don't cache "file not found": Radarr imports a download the moment qBittorrent reports it
+    # finished, and a cached miss would hide the new file for up to a minute.
+    - lookupcache=positive
+  nfs:
+    server: 10.20.30.40
+    path: /mnt/bulk/data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: radarr-media
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: radarr-media
+  resources:
+    requests:
+      storage: 1Ti
+---
+# The USB HDD's data root, where long-term keepers seed. A second root folder in Radarr adopts them
+# by hardlinking from their torrents on the same drive, at the host path for the same reason as
+# above.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: radarr-usb-hdd
+spec:
+  capacity:
+    storage: 1Ti # informational; NFS enforces no size
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: radarr
+    name: radarr-usb-hdd
+  mountOptions:
+    - nfsvers=4.2
+    # Same reason as the bulk volume above
+    - lookupcache=positive
+  nfs:
+    server: 10.20.30.40
+    path: /mnt/usb-hdd/data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: radarr-usb-hdd
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: radarr-usb-hdd
+  resources:
+    requests:
+      storage: 1Ti

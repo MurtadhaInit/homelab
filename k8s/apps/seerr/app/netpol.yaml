@@ -1,6 +1,6 @@
 # Reached by the gateway only.
-# Egress covers Sonarr (requests), Jellyfin on nixos-ct (sign-in and library sync), and the public
-# internet (TMDB metadata and posters), but not the rest of the LAN or the tailnet.
+# Egress covers Sonarr and Radarr (requests), Jellyfin on nixos-ct (sign-in and library sync), and
+# the public internet (TMDB metadata and posters), but not the rest of the LAN or the tailnet.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -29,6 +29,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: sonarr
             app: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: radarr
+            app: radarr
       toPorts:
         - ports:
             - port: http

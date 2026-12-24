@@ -1,5 +1,6 @@
 # Nothing reaches it: as a CronJob it runs no server.
-# Egress covers Sonarr's API and the public internet (TRaSH Guides and templates on GitHub).
+# Egress covers Sonarr's and Radarr's APIs and the public internet (TRaSH Guides and templates on
+# GitHub).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -33,6 +34,12 @@ spec:
           podSelector:
             matchLabels:
               app: sonarr
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: radarr
+          podSelector:
+            matchLabels:
+              app: radarr
       ports:
         - port: http
           protocol: TCP

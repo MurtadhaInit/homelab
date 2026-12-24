@@ -32,7 +32,7 @@ spec:
       successfulJobsHistoryLimit: 1
       failedJobsHistoryLimit: 1
     persistence:
-      # Maps Sonarr's profile and custom format IDs to TRaSH IDs, so renames and removals in the
+      # Maps the apps' profile and custom format IDs to TRaSH IDs, so renames and removals in the
       # guide carry over; without it, Recyclarr re-adopts them by name.
       state:
         size: 256Mi
@@ -86,3 +86,28 @@ spec:
                   - trash_id: e9a1944a254e6f8a9da63083f7ae15cb # [Audio] Audio Formats
                     assign_scores_to:
                       - trash_id: 911df0e05a395c19d8b3efc76a7467c1
+        radarr.yml: |
+          radarr:
+            radarr:
+              base_url: http://radarr.radarr.svc.cluster.local:7878
+              api_key: !env_var RADARR_API_KEY
+              delete_old_custom_formats: true
+              quality_definition:
+                type: movie
+              media_management:
+                propers_and_repacks: do_not_prefer
+              # One profile for every movie, anime included. It takes the best that exists, from a
+              # 2160p remux down to 1080p WEB.
+              quality_profiles:
+                - trash_id: d1d310673359205736b4b84acd5ea8c8 # Remux 2160p (Combined)
+                  reset_unmatched_scores:
+                    enabled: true
+              # The same extras as Sonarr's; audio ranking already comes with the profile here.
+              custom_format_groups:
+                add:
+                  - trash_id: 7fc2751eef7e6bdc70b74136e5e35c76 # [HDR Formats] DV (w/o HDR fallback)
+                    assign_scores_to:
+                      - trash_id: d1d310673359205736b4b84acd5ea8c8
+                  - trash_id: b29413a7487478fe98228ce79e5689e4 # [HDR Formats] HDR10+ Boost
+                    assign_scores_to:
+                      - trash_id: d1d310673359205736b4b84acd5ea8c8
