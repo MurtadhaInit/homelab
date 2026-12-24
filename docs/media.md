@@ -15,7 +15,12 @@
 ├── media/                      libraries: app imports (hardlinks) + kept files that are not seeding
 │   └── tv, movies, stuff, books
 └── book-dock/                  BookOrbit's intake, hardlinked from its downloads
-/mnt/usb-hdd/Movie              NTFS (2nd drive): long-term keepers, seeded mostly to private trackers
+
+/mnt/usb-hdd/data/              btrfs (USB HDD): the same layout, for long-term keepers
+├── torrents/                   keepers (tagged `keep`), seeded mostly to private trackers
+│   └── movies, tv                  plus older manual downloads
+└── media/                      keepers adopted by Sonarr (hardlinks) + kept files that are not seeding
+    └── tv, movies
 ```
 
 - **Who does what:** Seerr takes requests and hands TV ones to Sonarr. Sonarr finds releases
@@ -44,6 +49,18 @@ Manual downloads in `torrents/{tv,movies,stuff}` play from there. When no longer
 - These torrents are tagged `keep` in qBittorrent and they are meant to seed indefinitely (most of them are from private trackers). The qui cleanup rules exclude the tag rather than relying on paths.
 - Files are seeded as they are: no renaming, no metadata writes, and moves only with qBittorrent's
   **Set location**, otherwise the torrent breaks.
+- **Sonarr adopts them in place:** the USB HDD has its own root folder in Sonarr, and hardlinks only
+  work within a drive, so a keeper's library copy has to live next to its torrent:
+  1. Add the series with root folder `/mnt/usb-hdd/data/media/tv` and Monitor: None. Unmonitored,
+     Sonarr never grabs an upgrade or a new episode for it: that download would land on bulk and be
+     copied across drives.
+  2. Manual Import from its folder in `torrents/tv`. The torrent stays where it is and keeps
+     seeding.
+  - No torrent to seed? Put the show's folder straight in `media/tv` and do step 1 only: Sonarr picks up the files already there. Check the episode numbers afterwards, as older releases can number them differently.
+- **Promoting a show from bulk** (rare, so by hand): in qBittorrent, **Set location** to
+  `/mnt/usb-hdd/data/torrents/tv`, tag it `keep`, and change its category to a manual one so Sonarr
+  lets go of it. In Sonarr, switch the series' root folder to the USB HDD (No to moving files),
+  delete its old folder in `media/tv`, then Manual Import as above.
 
 ## Creating the login on a fresh volume
 
@@ -125,7 +142,8 @@ We can then restore from a backup or set the app up from scratch.
    - Import Extra Files: `srt,ass`, so subtitles that come with a release land next to the episode.
    - Unmonitor Deleted Episodes ☑️ so that deleting an episode for example after watching it makes
      Sonarr treat it as unwanted rather than missing (and re-downloaded).
-   - Root folder: `/mnt/bulk/data/media/tv`. Imports hardlink from `torrents/tv-sonarr`.
+   - Root folders: `/mnt/bulk/data/media/tv`, where imports hardlink from `torrents/tv-sonarr`, and
+     `/mnt/usb-hdd/data/media/tv` for the keepers ([Long-term keepers](#long-term-keepers)).
    </details>
 1. <details>
    <summary>Add Jellyfin so it rescans a show right after a Sonarr import (Sonarr Settings -> Connect -> Emby / Jellyfin)</summary>

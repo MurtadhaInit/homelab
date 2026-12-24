@@ -57,6 +57,8 @@ spec:
     name: sonarr-usb-hdd
   mountOptions:
     - nfsvers=4.2
+    # Same reason as the bulk volume above
+    - lookupcache=positive
   nfs:
     server: 10.20.30.40
     path: /mnt/usb-hdd/data
