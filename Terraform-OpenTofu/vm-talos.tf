@@ -121,7 +121,7 @@ locals {
       ip               = "10.20.30.71"
       vm_id            = 821
       cores            = 4
-      memory           = 6144
+      memory           = 7168
       disk_gb          = 30
       longhorn_disk_gb = 60
     }
