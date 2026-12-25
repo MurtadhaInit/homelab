@@ -1,0 +1,73 @@
+// Tailnet policy, applied by .github/workflows/tailscale.yml on merge to main.
+// This repo is public: grant to autogroups, never to logins or emails. Tests can't name
+// autogroups, so they use the owner's GitHub login, already public as this repo's owner.
+{
+	"tagOwners": {
+		"tag:subnet-router": ["autogroup:admin"], // nixos-ct, nixos-ct-2
+		"tag:dev":           ["autogroup:admin"], // ubuntu-vm
+	},
+
+	// Both subnet routers advertise the same prefix, so either can take over the route
+	"autoApprovers": {
+		"routes": {"10.20.30.0/24": ["tag:subnet-router"]},
+	},
+
+	"hosts": {
+		"k8s-gateway":        "10.20.30.80", // every cluster app, admin UIs included
+		"k8s-gateway-shared": "10.20.30.81", // only the apps shared with invited members
+		"nixos-ct-lan":       "10.20.30.50", // Caddy, Jellyfin
+	},
+
+	"grants": [
+		// Me: everything
+		{
+			"src": ["autogroup:owner"],
+			"dst": ["*"],
+			"ip":  ["*"],
+		},
+		// Invited members: Jellyfin
+		{
+			"src": ["autogroup:member"],
+			"dst": ["nixos-ct-lan"],
+			"ip":  ["tcp:8096"],
+		},
+		// Invited members: Seerr and BookOrbit
+		{
+			"src": ["autogroup:member"],
+			"dst": ["k8s-gateway-shared"],
+			"ip":  ["tcp:443"],
+		},
+		// Invited members: AdGuard, which runs on the subnet routers. Tailnet DNS sends every
+		// query there, so without this they couldn't resolve any name at all.
+		{
+			"src": ["autogroup:member"],
+			"dst": ["tag:subnet-router"],
+			"ip":  ["tcp:53", "udp:53"],
+		},
+	],
+
+	// Users and devices that can use Tailscale SSH.
+	"ssh": [
+		// Allow all users to SSH into their own devices in check mode.
+		// Comment this section out if you want to define specific restrictions.
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["autogroup:self"],
+			"users":  ["autogroup:nonroot", "root"],
+		},
+	],
+
+	// Statements that must hold
+	"tests": [
+		{
+			"src":    "MurtadhaInit@github",
+			"accept": ["k8s-gateway:443", "k8s-gateway-shared:443", "nixos-ct-lan:443", "tag:subnet-router:53", "tag:dev:22"],
+		},
+		// ubuntu-vm is reachable but reaches nothing itself: no LAN, no nameservers
+		{
+			"src":  "tag:dev",
+			"deny": ["k8s-gateway:443", "k8s-gateway-shared:443", "nixos-ct-lan:53", "tag:subnet-router:53"],
+		},
+	],
+}

@@ -1,0 +1,49 @@
+name: Tailscale policy
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - tailscale/policy.hujson
+      - .github/workflows/tailscale.yml
+  pull_request:
+    paths:
+      - tailscale/policy.hujson
+      - .github/workflows/tailscale.yml
+
+permissions:
+  contents: read
+
+# Per ref, so a PR's test never displaces an apply queued on main
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false # never interrupt an apply
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC token, exchanged for a short-lived Tailscale one
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Holds the policy version of the last apply, so the action warns when the tailnet's policy
+      # was changed outside this workflow (e.g. a console edit) before overwriting it
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ./version-cache.json
+          key: version-cache.json-${{ github.run_id }}
+          restore-keys: |
+            version-cache.json-
+      # `test` validates the file and runs its tests; `apply` does the same, then replaces the
+      # tailnet's policy. Each has its own federated credential, so only main can write: PRs get
+      # a `policy_file:read` one
+      - uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a # v1.5.2
+        with:
+          oauth-client-id: ${{ github.event_name == 'push' && vars.TS_APPLY_CLIENT_ID || vars.TS_TEST_CLIENT_ID }}
+          audience: ${{ github.event_name == 'push' && vars.TS_APPLY_AUDIENCE || vars.TS_TEST_AUDIENCE }}
+          tailnet: ${{ vars.TS_TAILNET }}
+          policy-file: tailscale/policy.hujson
+          action: ${{ github.event_name == 'push' && 'apply' || 'test' }}
