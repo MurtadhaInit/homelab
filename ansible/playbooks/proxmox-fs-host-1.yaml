@@ -102,12 +102,11 @@
         # kubelets mount on behalf of any pod bound to a PV pointing here, so a PV sets readOnly
         # unless its app has to write. `mp` skips an export while its drive isn't mounted (both mount
         # with nofail), so clients never write into the empty mountpoint on the root disk.
-        - name: Export the bulk pool to the Ubuntu VM, and its media data root to the k8s workers
+        - name: Export the bulk pool's media data root to the k8s workers
           ansible.builtin.copy:
             dest: /etc/exports.d/bulk.exports
             mode: "0644"
             content: |
-              /mnt/bulk {{ hostvars['ubuntu-vm'].ansible_host }}(rw,{{ nfs_opts }},mp)
               /mnt/bulk/data{% for ip in k8s_workers %} {{ ip }}(rw,{{ nfs_opts }},mp=/mnt/bulk){% endfor %}
           notify: Re-export the NFS filesystems
 
