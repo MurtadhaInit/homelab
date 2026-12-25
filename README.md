@@ -224,7 +224,8 @@ flowchart TD
      Ansible collection. So instead we use an Ansible playbook with imperative commands
      for that purpose.
    - We use a playbook to install and configure Docker, Arcane, and Dozzle on the
-     newly created Ubuntu VM.
+     newly created Ubuntu VM and another to join that VM to the tailnet as a tagged client for
+     remote development (see [Tailscale setup](./docs/tailscale-setup.md#ubuntu-vm-regular-client)).
 5. At this point, VMs and containers have the required baseline configuration, and
    each can be managed going forward with the specialised tools and technologies
    suitable for each platform. This is also where services and applications are
@@ -356,7 +357,7 @@ proxy (Cilium), and to retire Caddy (disabling the Nix module) but keeping it as
 an emergency backup.
 
 My local DNS solution is currently AdGuard Home. In addition to block lists, I
-have two DNS rewrites configured:
+have three DNS rewrites configured:
 
 1. The first is a wildcard for all subdomains of `home.murtadha.dev`. It points
    at `10.20.30.50` (the LXC container's static IP) where my Caddy reverse proxy
@@ -369,6 +370,9 @@ have two DNS rewrites configured:
    on the LAN by answering ARP requests for it (`CiliumL2AnnouncementPolicy`).
    Once a connection lands on a worker, Cilium's managed Envoy forwards the request
    to the right in-cluster Service based on the matching `HTTPRoute` (hostname/path).
+3. The third covers the few cluster apps shared with invited tailnet members, by exact
+   name. They point at `10.20.30.81`, a second Gateway that serves only those
+   apps, because Tailscale can restrict members to an IP but not to a hostname.
 
 Obviously, the existence of two domain names is unnecessary, especially with one
 revealing underlying implementation details (`*.k8s`) for no reason. So in the
@@ -410,6 +414,9 @@ AdGuard whether I'm home or away (rather than split DNS that would only forward
 the homelab domain, e.g. `home.murtadha.dev`). The internal names still
 resolve to the same LAN IPs and route through the subnet router, plus the same
 block lists and filtering follow me off the network as a bonus.
+
+The tailnet's access policy is versioned in [`tailscale/policy.hujson`](tailscale/policy.hujson),
+tested on pull requests and applied on merge by GitHub Actions.
 
 See the end-to-end [setup guide](docs/tailscale-setup.md).
 
