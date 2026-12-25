@@ -69,7 +69,7 @@ technologies include:
     <td align="center" width="110"><img height="40" alt="Proxmox" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/proxmox.svg"/><br/><sub>Proxmox</sub></td>
     <td align="center" width="110"><img height="40" alt="Talos" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/talos.svg"/><br/><sub>Talos</sub></td>
     <td align="center" width="110"><img height="40" alt="NixOS" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/nixos.svg"/><br/><sub>NixOS</sub></td>
-    <td align="center" width="110"><img height="40" alt="Docker" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/docker.svg"/><br/><sub>Docker</sub></td>
+    <td align="center" width="110"><img height="40" alt="Docker" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/docker-engine.svg"/><br/><sub>Docker</sub></td>
     <td align="center" width="110"><img height="40" alt="Kubernetes" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/kubernetes.svg"/><br/><sub>Kubernetes</sub></td>
     <td align="center" width="110"><img height="40" alt="Cilium" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/cilium.svg"/><br/><sub>Cilium</sub></td>
   </tr>
@@ -94,6 +94,7 @@ technologies include:
     <td align="center" width="110"><img height="40" alt="Reloader" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/reloader.svg"/><br/><sub>Reloader</sub></td>
     <td align="center" width="110"><img height="40" alt="OpenTelemetry" src="https://cdn.jsdelivr.net/gh/cncf/artwork@main/projects/opentelemetry/icon/color/opentelemetry-icon-color.svg"/><br/><sub>OpenTelemetry</sub></td>
     <td align="center" width="110"><img height="40" alt="UniFi" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/unifi.svg"/><br/><sub>UniFi</sub></td>
+    <td align="center" width="110"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tailscale-light.svg"/><img height="40" alt="Tailscale" src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/tailscale.svg"/></picture><br/><sub>Tailscale</sub></td>
   </tr>
 </table>
 
