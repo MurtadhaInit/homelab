@@ -123,7 +123,7 @@ Save them in the repo's Settings -> Secrets and variables -> Actions -> **Variab
 | `TS_TEST_AUDIENCE`   | Audience of the test credential                                        |
 | `TS_APPLY_CLIENT_ID` | Client ID of the apply credential                                      |
 | `TS_APPLY_AUDIENCE`  | Audience of the apply credential                                       |
-| `TS_TAILNET`         | Tailnet name, shown next to the logo at the top left of the console    |
+| `TS_TAILNET`         | Tailnet ID, from Settings -> General (the display name doesn't work)   |
 
 These are identifiers, not secrets: they're useless without GitHub's signed token.
 
