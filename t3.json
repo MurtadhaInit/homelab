@@ -1,0 +1,12 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Copy cluster credentials",
+      "command": "sh -c 'cp \"$T3CODE_PROJECT_ROOT\"/k8s/{kubeconfig,talosconfig} \"$T3CODE_WORKTREE_PATH/k8s/\"'",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    }
+  ]
+}
