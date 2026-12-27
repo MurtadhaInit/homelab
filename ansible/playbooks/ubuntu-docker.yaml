@@ -106,7 +106,8 @@
       community.docker.docker_volume:
         name: arcane_data
 
-    # Default credentials are `arcane` and `arcane-admin` (change after first login)
+    # On a fresh install, Arcane creates the admin named below with a generated password, saved to
+    # /app/data/initial-admin-password (change after first login)
     - name: Run Arcane
       become: true
       community.docker.docker_container:
@@ -120,6 +121,7 @@
         env_file: /opt/arcane/arcane.env
         env:
           ARCANE_APP_URL: https://arcane.home.murtadha.dev
+          ARCANE_DEFAULT_ADMIN_USERNAME: murtadha
           # Caddy on nixos-ct terminates TLS; trust its X-Forwarded-* headers
           ARCANE_TRUSTED_PROXIES: 10.20.30.50/32
           ARCANE_PROJECTS_DIRECTORY: /opt/arcane/projects
