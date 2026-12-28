@@ -238,7 +238,7 @@ resource "helm_release" "cilium" {
   namespace  = "kube-system"
   repository = "https://helm.cilium.io/"
   chart      = "cilium"
-  version    = "1.20.5"
+  version    = "1.20.6"
 
   values = [yamlencode({
     # Ensures that the configMap for Cilium will not change critical values that could cause
