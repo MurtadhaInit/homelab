@@ -1,0 +1,56 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: victoria-logs-single
+  namespace: monitoring
+spec:
+  interval: 12h
+  url: oci://ghcr.io/victoriametrics/helm-charts/victoria-logs-single
+  layerSelector:
+    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    operation: copy
+  ref:
+    tag: "0.13.16"
+    digest: sha256:b22e241629afb5d0040092c27b1cae6ded47a30570a7087307f56b30c9ceff8f
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+  namespace: monitoring
+spec:
+  interval: 1h
+  dependsOn:
+    - name: prometheus-operator-crds
+    - name: longhorn
+      namespace: longhorn-system
+  chartRef:
+    kind: OCIRepository
+    name: victoria-logs-single
+  values:
+    server:
+      # Service `victoria-logs` instead of `victoria-logs-victoria-logs-single-server`
+      fullnameOverride: victoria-logs
+      # Whichever limit is hit first drops the oldest day of logs. The latest two
+      # days are never dropped, so if they alone outgrow the volume, VictoriaLogs
+      # goes read-only and rejects new logs until the volume is expanded.
+      retentionPeriod: 30d
+      retentionMaxDiskUsagePercent: 80
+      persistentVolume:
+        storageClassName: longhorn
+        size: 5Gi
+      # The memory limit also sizes VictoriaLogs' caches (a share of the cgroup
+      # limit), so it doubles as the knob for query performance.
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      serviceMonitor:
+        enabled: true
+    # Self-monitoring dashboard (Prometheus metrics), picked up by the Grafana sidecar
+    dashboards:
+      enabled: true
+      labels:
+        grafana_dashboard: "1"

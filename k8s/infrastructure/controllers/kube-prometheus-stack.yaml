@@ -84,6 +84,14 @@ spec:
           searchNamespace: ALL
         datasources:
           enabled: true
+      plugins:
+        - victoriametrics-logs-datasource@0.36.1
+      additionalDataSources:
+        - name: VictoriaLogs
+          uid: victorialogs
+          type: victoriametrics-logs-datasource
+          access: proxy
+          url: http://victoria-logs.monitoring.svc:9428
       # Disable the chart's networking.k8s.io Ingress; we expose Grafana
       # via the Gateway API HTTPRoute defined below.
       ingress:

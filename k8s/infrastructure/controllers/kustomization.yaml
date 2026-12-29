@@ -9,4 +9,5 @@ resources:
   - prometheus-operator-crds.yaml
   - kube-prometheus-stack.yaml
   - grafana-admin.sops.yaml
+  - victoria-logs.yaml
   - otel-operator.yaml
