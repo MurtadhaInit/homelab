@@ -35,6 +35,10 @@ spec:
     defaultSettings:
       defaultDataPath: /var/mnt/longhorn
       defaultReplicaCount: 2 # Default number of replicas for volumes created using the Longhorn UI
+      # Volumes are thin-provisioned and mostly far from full, so let their combined size exceed
+      # the disk. Replicas still aren't placed on a disk with under 25% actually free, but
+      # existing volumes can outgrow it, so keep an eye on real disk usage.
+      storageOverProvisioningPercentage: 125
       # Stale replica dirs left behind by replica rebuilds and deleted volumes still
       # count against the disk, and quietly starve it until new replicas can't schedule.
       # Longhorn only reports them (Settings -> Advanced -> Orphan Resources) unless told to clean up.
