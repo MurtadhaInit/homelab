@@ -431,16 +431,20 @@ filesystem on each, and the corresponding mount point on the Proxmox host.
 
 ### Observability
 
+<p align="center">
+  <img src="./docs/observability.svg" alt="Observability diagram"/>
+</p>
+
 > [!NOTE]
 > Work in progress — see [Roadmap](#roadmap) for the next observability milestones.
 
-The current setup involves Prometheus (metrics), Alertmanager (alerts),
-and Grafana (visualisations) deployed in Kubernetes through the `kube-prometheus-stack`
-Helm chart. The Proxmox host has a `node_exporter` installed through an Ansible
-playbook and hence it's being scraped along with other k8s nodes (VMs) and components/services.
+The current setup relies on Prometheus as a metrics backend and Grafana as an encompassing monitoring frontend (UI, alerting, and MCP). Both are deployed in Kubernetes via the `kube-prometheus-stack` Helm chart. Each Proxmox host has a `node_exporter` installed with an Ansible playbook, allowing it to be scraped for metrics by Prometheus.
 
-I installed Uptime Kuma through hand-written manifests, translating the Docker
-Compose example they have in the docs into k8s resources.
+Pod logs are tailed on every node by an OpenTelemetry Collector agent (deployed through
+the OTel Operator), enriched with Kubernetes metadata, and shipped over OTLP to
+VictoriaLogs, which Grafana queries with LogsQL through the VictoriaLogs datasource plugin.
+
+On the Docker side, Dozzle serves as a simple and effective log solution for observing containers while their applications are being tested or evaluated. Agents can use its MCP server (read-only tools; OAuth with Dozzle login) for investigation and debugging.
 
 ### Agentic GitOps, observability, and troubleshooting
 
