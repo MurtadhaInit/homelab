@@ -86,6 +86,9 @@ spec:
             - name: media
               mountPath: /mnt/bulk/data
               readOnly: true
+            - name: usb-hdd
+              mountPath: /mnt/usb-hdd/data
+              readOnly: true
           envFrom:
             - configMapRef:
                 name: qui-config
@@ -132,6 +135,9 @@ spec:
         - name: media
           persistentVolumeClaim:
             claimName: qui-media
+        - name: usb-hdd
+          persistentVolumeClaim:
+            claimName: qui-usb-hdd
 ---
 apiVersion: v1
 kind: Service

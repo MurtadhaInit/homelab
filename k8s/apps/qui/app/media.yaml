@@ -35,3 +35,38 @@ spec:
   resources:
     requests:
       storage: 1Ti
+---
+# The USB HDD's data root, so the same cleanup rules cover Sonarr's and Radarr's downloads there.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: qui-usb-hdd
+spec:
+  capacity:
+    storage: 1Ti # informational; NFS enforces no size
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: qui
+    name: qui-usb-hdd
+  mountOptions:
+    - nfsvers=4.2
+  nfs:
+    server: 10.20.30.40
+    path: /mnt/usb-hdd/data
+    readOnly: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qui-usb-hdd
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: ""
+  volumeName: qui-usb-hdd
+  resources:
+    requests:
+      storage: 1Ti

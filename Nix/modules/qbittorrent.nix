@@ -9,7 +9,8 @@ let
   cfg = config.homelab.qbittorrent;
 
   # An empty save path puts a category in <DefaultSavePath>/<name>. An app gets a category of its
-  # own (`<kind>-<app>`), since it treats everything in its category as its downloads.
+  # own (`<kind>-<app>`), since it treats everything in its category as its downloads. Its `-usb`
+  # one saves to the USB HDD, as imports only hardlink when the library is on the same drive.
   categories =
     lib.genAttrs
       [
@@ -23,7 +24,11 @@ let
       ]
       (_: {
         save_path = "";
-      });
+      })
+    // {
+      "tv-sonarr-usb".save_path = "/mnt/usb-hdd/data/torrents/tv-sonarr";
+      "movies-radarr-usb".save_path = "/mnt/usb-hdd/data/torrents/movies-radarr";
+    };
 in
 {
   options.homelab.qbittorrent = {
