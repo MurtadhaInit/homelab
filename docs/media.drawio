@@ -1,6 +1,6 @@
 <mxfile host="Electron">
   <diagram name="Page-1" id="Cr1j1TlHsuRXqJkfhGVy">
-    <mxGraphModel dx="1673" dy="1331" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+    <mxGraphModel dx="1666" dy="1324" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -108,6 +108,17 @@
             <mxPoint x="740" y="140" as="targetPoint" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="0Or3wcVKP8QPDhSm-hyw-1" edge="1" parent="1" source="x6TThbj-YdgPA860OerR-10" style="edgeStyle=orthogonalEdgeStyle;shape=connector;curved=0;rounded=1;libavoidLanes=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.25;exitDx=0;exitDy=0;strokeColor=default;strokeWidth=2;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endArrow=classic;endSize=8;" value="Look up title IDs for cross-seed searches">
+          <mxGeometry relative="1" x="0.3831" y="-10" as="geometry">
+            <mxPoint x="1" as="offset" />
+            <Array as="points">
+              <mxPoint x="630" y="-27.5" />
+              <mxPoint x="630" y="100" />
+              <mxPoint x="335" y="100" />
+            </Array>
+            <mxPoint x="335" y="60" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
         <mxCell id="x6TThbj-YdgPA860OerR-10" parent="1" style="shape=image;verticalLabelPosition=bottom;labelBackgroundColor=default;verticalAlign=top;aspect=fixed;imageAspect=0;editableCssRules=.*;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPiYjeGE7ICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDIuNCAxMDIuNCkgc2NhbGUoMC44KSI+JiN4YTsgICAgPHBhdGggZmlsbD0icmdiYSgyMjksIDIyOSwgMjI5LCAwLjIpIiBzdHJva2U9InJnYigyMjksIDIyOSwgMjI5KSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzMCIgZD0iTTIzMS4zOTIgMjk3LjU3OGM2Mi45ODgtNTAuMjAyIDMwMi41MTEtMjguODEgNDE0LjQtMTEuODQgNi45MjUtMjQuNzA1IDE0LjMyOC0zOC42ODUgMzYuMTExLTYzLjkzNi00Ni4yNzMtMTMuNzUtOTkuNjA1LTE2LjAyLTI0My45MDQtMTAuMDY0LTY4LjY3MS0xMC42NTYtNjguNjcxLTEzOS43MTIgMC0xNTEuNTUyIDMxNy4zMTIgMCA1MzguNzIgMTQ4IDU1OC4yNTYgMjM3LjM5MiAxOS41MzYgODkuMzkyIDkuNTkgNjIuODczIDAgMTAwLjA0OC0yMy4wMDYgNTcuMzA3LTg1Ljg0IDEwNC4xOTItMTA0Ljc4NCAxMTAuNzA0LTE4Ljk0NCA2LjUxMi0xMDEuODI0IDAtMTAxLjgyNCAwLTMyLjA5MiAxNDMuODc1LTcxLjU3NCAyMDUuNDE4LTE3Ny4wMDggMjc5LjQyNC01OS40NDcgMjMuMTM2LTk3LjY4IDIwLjEyOC0xMDcuNzQ0LTUzLjg3MmwyMS45MDQtMzcuODg4IDMxLjk2OC0xNC44YzE1Ljg3LTI4LjYwNCAxNC43MjItNDMuMzY1IDAtNjguMDgtMjIuOTk5LTUuODc0LTM0Ljc1Mi01Ljc0LTUzLjg3MiAwLTM0Ljc4NCA2OC43NjUtNjIuODcgOTMuNDkyLTEyOS42NDcgMTEwLjcwNHYyNC4yNzJsOTIuOTQzIDUwLjkxMiA3NS43NzYgNzUuNzc2YzIuMzY4IDc2LjcyMy02MC45NzYgOTEuMTY4LTkyLjk0NCA4OC44QzM2MS4yMiA4NzYuODkgMzAxLjYgODM4LjQ0IDE2OC42NCA3OTkuMDAyYy0yNi40ODYtNS43MzItMzAuMDU3LTE1LjM5NS0yMy4wODgtNDAuMjU2IDU4Ljc3NS0xMTUuMSA0MC42NS0xODMuMzIyIDIzLjA4OC0yMTMuNzEyLTI5LjU1OCAzMC40MTQtOTkuNjAyIDgzLjY5NC0xNDAuODk2IDAtNDYuMi05My42MzYgNjEuNTY4LTExMy44NjIgMTE3LjgwOC0xMTAuNzA0IDIuMzY4LTI0LjY2NiAyMi44NS04Ni41NSA4NS44NC0xMzYuNzUyeiIvPiYjeGE7ICAgIDxwYXRoIHN0cm9rZT0iI2U1ZTVlNWNjIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iODQiIGQ9Ik01OS43MzYgMjU4LjUwNmg4MS42OTZNMTM0LjMyOCAxMzcuNzM4aDEzMS40MjQiLz4mI3hhOyAgICA8Y2lyY2xlIGN4PSI4NzUuNTEyIiBjeT0iMzA1Ljg2NiIgcj0iNDUuNTg0IiBmaWxsPSIjZTVlNWU1Ii8+JiN4YTsgIDwvZz4mI3hhOzwvc3ZnPg==;fontStyle=1" value="qui" vertex="1">
           <mxGeometry height="90" width="90" x="670" y="-50" as="geometry" />
         </mxCell>
@@ -130,11 +141,19 @@
             <mxPoint x="175" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="D-1gtPoXnV4pjLyCxnub-3" edge="1" parent="1" source="x6TThbj-YdgPA860OerR-10" style="edgeStyle=orthogonalEdgeStyle;curved=0;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryDx=0;entryDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;strokeWidth=2;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;" target="SXCu1ncBVQNYKk0X8wBp-9">
-          <mxGeometry relative="1" x="-0.3204" as="geometry">
+        <mxCell id="D-1gtPoXnV4pjLyCxnub-3" edge="1" parent="1" source="x6TThbj-YdgPA860OerR-10" style="edgeStyle=orthogonalEdgeStyle;curved=0;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryDx=0;entryDy=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;strokeWidth=2;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.5;" target="SXCu1ncBVQNYKk0X8wBp-9" value="Cross-seed&lt;div&gt;searches&lt;/div&gt;">
+          <mxGeometry relative="1" x="0.2258" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="650" y="17.5" />
+              <mxPoint x="650" y="200" />
+            </Array>
             <mxPoint x="733" y="90" as="sourcePoint" />
             <mxPoint x="628.0000000000002" y="160" as="targetPoint" />
           </mxGeometry>
+        </mxCell>
+        <mxCell id="0Or3wcVKP8QPDhSm-hyw-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;" value="Same as Sonarr" vertex="1">
+          <mxGeometry height="30" width="80" x="370" y="160" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

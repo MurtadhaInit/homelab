@@ -1,72 +1,71 @@
-# The media data root, mounted at its host path because qui's hardlink detection only works when it
-# sees qBittorrent's save paths verbatim. Read-only: qui only stats the files, and deletes go
-# through qBittorrent's API.
+# qBittorrent's downloads, mounted at their host path because qui's hardlink detection only works
+# when it sees qBittorrent's save paths verbatim. Read-write so qui can hardlink cross-seeds into
+# torrents/cross-seed. The libraries are left out: a file's link count already shows whether one
+# still uses it.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: qui-media
+  name: qui-torrents
 spec:
   capacity:
     storage: 1Ti # informational; NFS enforces no size
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   # Reserved for this claim so no other PVC can bind it.
   claimRef:
     namespace: qui
-    name: qui-media
+    name: qui-torrents
   mountOptions:
     - nfsvers=4.2
   nfs:
     server: 10.20.30.40
-    path: /mnt/bulk/data
-    readOnly: true
+    path: /mnt/bulk/data/torrents
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: qui-media
+  name: qui-torrents
 spec:
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   storageClassName: ""
-  volumeName: qui-media
+  volumeName: qui-torrents
   resources:
     requests:
       storage: 1Ti
 ---
-# The USB HDD's data root, so the same cleanup rules cover Sonarr's and Radarr's downloads there.
+# The same on the USB HDD. It needs its own volume, as hardlinks can't cross drives.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: qui-usb-hdd
+  name: qui-torrents-usb-hdd
 spec:
   capacity:
     storage: 1Ti # informational; NFS enforces no size
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
   claimRef:
     namespace: qui
-    name: qui-usb-hdd
+    name: qui-torrents-usb-hdd
   mountOptions:
     - nfsvers=4.2
   nfs:
     server: 10.20.30.40
-    path: /mnt/usb-hdd/data
-    readOnly: true
+    path: /mnt/usb-hdd/data/torrents
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: qui-usb-hdd
+  name: qui-torrents-usb-hdd
 spec:
   accessModes:
-    - ReadOnlyMany
+    - ReadWriteMany
   storageClassName: ""
-  volumeName: qui-usb-hdd
+  volumeName: qui-torrents-usb-hdd
   resources:
     requests:
       storage: 1Ti

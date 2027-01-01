@@ -1,4 +1,4 @@
-# Reached by the gateway, BookOrbit, Sonarr, and Radarr.
+# Reached by the gateway, BookOrbit, Sonarr, Radarr, and qui (cross-seed searches).
 # Egress covers Sonarr and Radarr (indexer sync) and the indexers on the public internet, but not
 # the LAN or tailnet.
 apiVersion: cilium.io/v2
@@ -20,6 +20,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: bookorbit
             app: bookorbit
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: qui
+            app: qui
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: sonarr
             app: sonarr

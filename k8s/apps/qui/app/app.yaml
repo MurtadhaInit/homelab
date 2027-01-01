@@ -83,12 +83,10 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-            - name: media
-              mountPath: /mnt/bulk/data
-              readOnly: true
-            - name: usb-hdd
-              mountPath: /mnt/usb-hdd/data
-              readOnly: true
+            - name: torrents
+              mountPath: /mnt/bulk/data/torrents
+            - name: torrents-usb-hdd
+              mountPath: /mnt/usb-hdd/data/torrents
           envFrom:
             - configMapRef:
                 name: qui-config
@@ -132,12 +130,12 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: qui-config-pvc
-        - name: media
+        - name: torrents
           persistentVolumeClaim:
-            claimName: qui-media
-        - name: usb-hdd
+            claimName: qui-torrents
+        - name: torrents-usb-hdd
           persistentVolumeClaim:
-            claimName: qui-usb-hdd
+            claimName: qui-torrents-usb-hdd
 ---
 apiVersion: v1
 kind: Service

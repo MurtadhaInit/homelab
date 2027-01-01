@@ -1,5 +1,6 @@
 # Reached by the gateway, by Prowlarr (which pushes its indexers into Radarr), by Recyclarr
-# (which syncs TRaSH profiles into it), and by Seerr (which sends requests).
+# (which syncs TRaSH profiles into it), by Seerr (which sends requests), and by qui (which looks up
+# title IDs for cross-seed searches).
 # Egress covers Prowlarr (searches go through its indexer proxy), qBittorrent's web API and
 # Jellyfin on nixos-ct (downloads, library refreshes after imports), and the public internet
 # (metadata), but not the rest of the LAN or the tailnet.
@@ -28,6 +29,9 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: seerr
             app: seerr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: qui
+            app: qui
       toPorts:
         - ports:
             - port: http

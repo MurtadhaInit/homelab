@@ -11,6 +11,7 @@ let
   # An empty save path puts a category in <DefaultSavePath>/<name>. An app gets a category of its
   # own (`<kind>-<app>`), since it treats everything in its category as its downloads. Its `-usb`
   # one saves to the USB HDD, as imports only hardlink when the library is on the same drive.
+  # `cross-seed` is qui's, which sets each torrent's save path itself.
   categories =
     lib.genAttrs
       [
@@ -21,6 +22,7 @@ let
         "books-bookorbit"
         "tv-sonarr"
         "movies-radarr"
+        "cross-seed"
       ]
       (_: {
         save_path = "";
